@@ -1,0 +1,40 @@
+.stereo-page{max-width:1440px;margin:auto;padding:32px clamp(20px,4vw,60px)}
+.back{display:inline-block;color:var(--muted);margin-bottom:32px;text-decoration:none}
+.stereo-status{margin:24px 0;padding:14px 18px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.stereo-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stereo-grid figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stereo-grid figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px}
+.stereo-grid figcaption span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.stereo-view{aspect-ratio:16/9;background:#20251f}
+.stereo-view{position:relative}.stereo-grid.aligned .stereo-view:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(12.5% - 1px),#9aec7f99 calc(12.5% - 1px),#9aec7f99 12.5%)}
+.stereo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0;font-size:13px}.stereo-controls select{padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+.stereo-view img{display:block;width:100%;height:100%;object-fit:contain}
+.stereo-view img:not([src]){visibility:hidden}
+.stereo-note{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.stereo-note h2{font-size:18px;margin-bottom:10px}
+.stereo-note p{color:var(--muted);margin-top:8px}
+.quality-panel{padding:16px 20px;border:1px solid var(--line);border-radius:8px;margin:16px 0;background:var(--paper)}.quality-panel h2{font-size:18px;margin:0 0 10px}.quality-panel p{line-height:1.6}
+#floorMessage{margin:16px 0;font-weight:600}#floorStart{background:#334b2a;color:white}#floorConfirmed{margin:0 6px 16px 0}
+.calibration-panel{margin:22px 0;padding:22px;border:2px solid #557944;border-radius:10px;background:var(--paper)}
+.calibration-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.calibration-heading h2{font-size:20px;margin:0}.calibration-heading strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:#436234}
+.calibration-spec{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.6}
+.capture-instruction{font-size:22px;line-height:1.5;font-weight:600;margin:18px 0 10px}
+#captureMessage{min-height:1.6em;margin:8px 0 14px}
+.detection-row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.detection-row span{font-size:13px;padding:6px 10px;background:#eef1eb;border-radius:4px}
+.calibration-panel label{font-size:12px;color:var(--muted)}.calibration-panel progress{display:block;width:100%;height:12px;margin:6px 0 18px;accent-color:#557944}
+.calibration-actions{display:flex;flex-wrap:wrap;gap:10px}.calibration-actions button{padding:12px 18px;border-radius:6px;border:1px solid var(--line);cursor:pointer}
+#captureStart{background:#334b2a;color:white}.calibration-actions button:disabled{opacity:.5;cursor:default}
+#calibrationResult{margin-top:16px;padding:12px;background:#eef1eb;line-height:1.7;white-space:pre-line}
+@media(max-width:760px){.stereo-grid{grid-template-columns:1fr}.stereo-page{padding:24px 18px}}
+
+.test-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,30%);gap:24px;align-items:start}
+.test-content{min-width:0}.test-content>p{margin-bottom:14px;line-height:1.65}
+.test-content h2{margin-top:0}.test-content .capture-instruction{font-size:18px}
+.test-previews{min-width:0}.test-preview-hint{font-size:13px;line-height:1.6;margin:0 0 10px}
+.test-previews figure{margin:0 0 12px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.test-previews figcaption{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;font-size:13px}
+.test-previews figcaption span{font-size:11px;color:var(--muted)}
+.test-previews .calibration-spec{margin-top:0}
+@media(max-width:600px){.test-panel{grid-template-columns:1fr}.test-previews{display:grid;grid-template-columns:1fr 1fr;gap:12px}.test-previews>p{grid-column:1/-1;margin:0}.test-previews figure{margin:0}}
+@media(max-width:480px){.test-previews{grid-template-columns:1fr}}

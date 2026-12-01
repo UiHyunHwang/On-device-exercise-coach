@@ -1,0 +1,9 @@
+{
+  "model": "OpenCV Zoo PPHumanSeg FP32 (2023mar)",
+  "source": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/human_segmentation_pphumanseg/human_segmentation_pphumanseg_2023mar.onnx",
+  "sha256": "552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24",
+  "license": "Apache-2.0; see LICENSE",
+  "runtime": "ONNX Runtime CPU; used only during body registration",
+  "preprocess": "RGB, 192x192, x/127.5 - 1",
+  "retained_data": "Measurements only; no camera image or segmentation mask"
+}

@@ -1,0 +1,13 @@
+{
+  "vision": "hybrid",
+  "renderer": "gpu",
+  "detector_model": "detector_w8a8.bin",
+  "pose_models": {},
+  "cpu_pose_models": [
+    "rtmpose_l"
+  ],
+  "quality_models": {
+    "balanced": "rtmpose_l"
+  },
+  "replay_wholebody": true
+}

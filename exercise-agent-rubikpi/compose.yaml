@@ -1,0 +1,49 @@
+name: exercise-agent
+x-common: &common
+  image: exercise-agent:rubikpi-20261129
+  platform: linux/arm64
+  network_mode: host
+  cpuset: "4-7"
+  init: true
+  restart: "no"
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  llm:
+    <<: *common
+    volumes:
+      - ./models:/home/ubuntu/exercise_agent/models:ro
+      - ./state/runtime:/home/ubuntu/exercise_agent/runtime:ro
+    command: ["runtime/llama-b12651/llama-server", "-m", "models/Qwen3.5-4B-Q5_K_M.gguf", "--host", "127.0.0.1", "--port", "8081", "-c", "4096", "-t", "4", "-tb", "4", "-np", "1", "-ngl", "0", "--jinja", "--reasoning", "off", "--cors-origins", "localhost", "--poll", "0", "--n-predict", "320", "--sleep-idle-seconds", "15"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      start_period: 120s
+      retries: 5
+  app:
+    <<: *common
+    environment:
+      APP_HOST: "${APP_HOST:-127.0.0.1}"
+      APP_PORT: "${APP_PORT:-8090}"
+    volumes:
+      - ./models:/home/ubuntu/exercise_agent/models:ro
+      - ./state/runtime:/home/ubuntu/exercise_agent/runtime
+      - ./state/data:/home/ubuntu/exercise_agent/data
+      - ./state/logs:/home/ubuntu/exercise_agent/logs
+      - ./payload/exercise_agent/movement.py:/home/ubuntu/exercise_agent/exercise_agent/movement.py:ro
+      - ./hardware/lib:/host-gpu:ro
+      - ./hardware/10_adreno.json:/usr/share/glvnd/egl_vendor.d/10_adreno.json:ro
+      - ./hardware/OpenCL/vendors:/etc/OpenCL/vendors:ro
+    depends_on:
+      llm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.getenv('APP_PORT','8090')+'/api/state',timeout=5)"]
+      interval: 20s
+      timeout: 7s
+      start_period: 120s
+      retries: 5

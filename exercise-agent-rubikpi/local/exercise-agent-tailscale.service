@@ -1,0 +1,8 @@
+[Unit]
+Description=Forward Tailscale exercise UI traffic to the local app
+Requires=exercise-agent-tailscale.socket
+After=exercise-agent-tailscale.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min 127.0.0.1:8090
+NoNewPrivileges=yes

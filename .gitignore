@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+
+# Exercise deployment and board-local state
+/exercise-agent-rubikpi/state/
+/exercise-agent-rubikpi/hardware/
+/exercise-agent-rubikpi/compose.hardware.json
+/exercise-agent-rubikpi/image.tar
+/exercise-agent-rubikpi/payload/.avatar-venv/
+/exercise-agent-rubikpi/seed-runtime/llama-b12651/
+/exercise-agent-rubikpi/seed-runtime/qnn/
+/exercise-agent-rubikpi/seed-runtime/libnpu_qnn.so
+/exercise-agent-rubikpi/models/**/*.bin
+/exercise-agent-rubikpi/models/**/*.gguf
+/exercise-agent-rubikpi/models/**/*.npz
+/exercise-agent-rubikpi/models/**/*.onnx
+
+# Local audio captures and installed peripheral tooling
+/peripheral/audio_workspace/
+/peripheral/*.wav
+/peripheral/stt/tools/

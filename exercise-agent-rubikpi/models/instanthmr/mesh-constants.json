@@ -1,0 +1,35 @@
+{
+  "source_sha256": "eca2224d724f91b9e4f4bd7c86f6eafc74ab59ff0494bfb462e375cd04dac0fb",
+  "asset_sha256": "6f5ce9d3aded1557dfd354ccfc95631d29292ae05d7b790fcd99b59200cb7b83",
+  "precision": "unchanged FP32 and integer constants",
+  "shapes": {
+    "shape_vectors": [
+      45,
+      18439,
+      3
+    ],
+    "base_shape": [
+      18439,
+      3
+    ],
+    "skin_weight": [
+      18439,
+      4
+    ],
+    "skin_joint": [
+      18439,
+      4
+    ],
+    "landmark_vertices": [
+      468
+    ],
+    "W_joint": [
+      70,
+      127
+    ],
+    "W_vert": [
+      70,
+      468
+    ]
+  }
+}

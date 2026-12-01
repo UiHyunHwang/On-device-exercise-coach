@@ -1,0 +1,65 @@
+이 폴더의 운동 보조 시스템을 내 Rubik Pi 3 보드에 설치하고 검증해줘.
+먼저 README.txt, source-environment.json, validation.json(있으면)을 읽어.
+다른 프로젝트나 실행 중인 서비스를 임의로 종료하거나 덮어쓰지 마.
+
+구조
+- Ubuntu 24.04 ARM64, Qualcomm QCS6490 계열 Rubik Pi 3가 대상이다.
+- 앱/UI/운동 판정/3D 복기/LLM은 Docker에서 실행한다.
+- Qualcomm cam-server와 camera/camera.py 브리지는 호스트에서 실행한다.
+- NPU는 QNN HTP v68, GPU는 Adreno GLES/OpenCL이다. CPU는 4,5,6,7 네 코어만 쓴다.
+- 현행 복기는 InstantHMR medium + MHR, HTP backbone, 선택적 INT8 head,
+  CPU fitting, GPU skinning/rendering이다. SMPL-X 모델을 새로 요구하지 마.
+- 스테레오는 신뢰 조건을 통과한 관측과 구간에만 적용한다.
+  실패를 숨기기 위해 임계값을 완화하거나 CPU 렌더러로 조용히 대체하지 마.
+- 운동 중 관측 재사용과 휴식 중 prefetch, 최신 발 접촉 및 부분 스테레오 보정이 포함돼 있다.
+- 개인정보, 운동 영상, 대화, 체형 프로필, SSH 키와 로그인 토큰은 전달본에 없다.
+
+설치 순서
+1. 보드 종류, Ubuntu 버전, ARM64, 카메라 2개, NPU/GPU 장치, 여유 저장공간을 확인해.
+   source-packages.txt와 Qualcomm 카메라/GPU/FastRPC 패키지 버전을 비교해.
+   친구 PC의 x86 Docker에서 실행하지 말고 Rubik Pi 안에서 실행해.
+2. SHA256SUMS를 확인하고 ./setup-board.sh를 실행해.
+   image.tar를 docker load 하며, 없다면 payload와 Dockerfile로 보드에서 빌드한다.
+   prepare_host.py는 이 보드의 드라이버를 hardware/에 준비하고 장치 override를 생성한다.
+   원래 보드의 hardware/ 폴더를 그대로 사용하지 마.
+3. 8080,8081,8090 포트와 카메라 사용 프로세스를 확인해.
+   기존 앱과 충돌하면 먼저 소유자와 통합 방식을 확인해. 무조건 kill 하지 마.
+   포트가 비어 있으면 sudo python3 install_camera.py를 실행해.
+   카메라 8080/status.json의 두 채널이 모두 live이고 프레임 번호가 증가하는지 확인해.
+4. ./run.sh run --rm --no-deps app .venv/bin/python deployment/smoke.py로
+   실제 HTP detector/InstantHMR, CPU pose/wholebody, OpenCL mesh, GLES 렌더링,
+   torch contact body 로딩을 검증해. llvmpipe나 CPU fallback은 성공으로 취급하지 마.
+5. ./run.sh up -d 후 앱 /health, /api/state, /api/stereo/status를 확인해.
+   LLM에 짧은 한국어 질문 한 개를 보내 답변을 확인해.
+   쉘/컨테이너 로그의 성공만으로 새 운동 실사용 검증까지 완료했다고 보고하지 마.
+6. UI에서 새 체형을 등록하고 스쿼트/팔굽혀펴기 선택 화면, 운동 계수, 휴식,
+   복기 생성과 회전을 검증해. 사용자가 실제 운동을 할 수 없으면 그 검증은 미완료로 명시해.
+   카메라를 사람 쪽으로 돌리거나 체커보드를 놓는 물리 작업은 사용자에게 안내해.
+7. 실측 시간, CPU affinity, 실제 GPU/NPU 이름, 누락/오류, 카메라 상태와
+   스테레오 사용 여부를 구분해 보고해. 원래 보드의 속도를 새 보드의 실측으로 쓰지 마.
+
+카메라/보정
+- 원래 사용하던 두 Raspberry Pi Camera Module 3를 그대로 옮긴다.
+- 두 카메라를 같은 고정 지그에 둔 채 이동하고 좌우 CSI 순서, 해상도1280x720,
+  렌즈/초점/크롭을 유지한 경우 기존 stereo_calibration.json을 재사용할 수 있다.
+- 카메라 사이 간격/각도가 변하거나 좌우가 바뀌면 그대로 재사용할 수 없다.
+- 보드만 바뀌었다는 이유로 무조건 전체 재보정하지 마. 먼저 체커보드를 양쪽에 보여
+  기존 /stereo 진단에서 rectification과 대응점 오차를 확인하고 통과하면 재사용해.
+- 체크보드는 한 칸75mm, 내부 코너8x6이다. 원래 추정 baseline은 약78.57mm다.
+- 새 위치로 옮기면 카메라 높이/기울기와 바닥 좌표가 달라지므로 바닥 측정은 다시 한다.
+  calibration-archive/floor_calibration.json은 예전 설치 위치의 참고자료다.
+  이를 state/runtime/으로 복사해 새 장소의 바닥으로 활성화하지 마.
+- 원래 보정의 작은 reprojection error는 이동 후 품질 보증이 아니다.
+
+접속/통합
+- 기본 UI는 보드127.0.0.1:8090이다. PC에서
+  ssh -L 18090:127.0.0.1:8090 <user>@<board-address>
+  후 http://127.0.0.1:18090 으로 연다.
+- 직접 LAN 접속이 필요하면 .env에 APP_HOST=0.0.0.0을 설정하고 접근 범위를 확인해.
+  이 앱에는 사용자 로그인 인증이 없으므로 인터넷에 포트 포워딩하지 마.
+- 친구 기존 앱과 연결할 때는 HTTP API/웹 링크를 우선 사용해.
+  카메라를 기존 앱도 필요로 하면 한 브리지의 HTTP 프레임을 공유하고 CSI를 중복 점유하지 마.
+- run.sh down으로 앱/LLM 컨테이너를 멈추고 systemctl stop exercise-camera로 브리지를 멈춘다.
+- state/에는 새 사용자의 개인 기록이 생긴다. 이후 재배포 이미지에 넣지 마.
+- licenses/와 payload/THIRD_PARTY.md의 제3자 라이선스를 보존해.
+  동봉 모델은 연구/수업 목적 구성을 기준으로 하며 상업 사용 가능성을 임의로 단정하지 마.

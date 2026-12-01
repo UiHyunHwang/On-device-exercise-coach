@@ -1,0 +1,15 @@
+{
+  "package": "smplfitter",
+  "version": "0.2.10",
+  "subset": [
+    "common",
+    "pt.bodymodel",
+    "pt.rotation"
+  ],
+  "changes": [
+    "Export only BodyModel to avoid unused fitting dependencies.",
+    "Adult-only blendshape option from the existing research environment.",
+    "Stable sinc Rodrigues implementation to preserve finite gradients at neutral joints."
+  ],
+  "model_assets": "Separately licensed SMPL-X, not distributed here."
+}

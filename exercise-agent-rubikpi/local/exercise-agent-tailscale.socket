@@ -1,0 +1,10 @@
+[Unit]
+Description=Exercise UI on the Rubik Pi Tailscale interface
+
+[Socket]
+ListenStream=100.116.150.107:8090
+BindToDevice=tailscale0
+FreeBind=yes
+
+[Install]
+WantedBy=sockets.target sys-subsystem-net-devices-tailscale0.device

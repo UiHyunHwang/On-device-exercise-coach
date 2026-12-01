@@ -1,0 +1,106 @@
+[
+  {
+    "name": "rtmpose_m",
+    "url": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip",
+    "files": {
+      "deploy.json": {
+        "bytes": 356,
+        "sha256": "42cdb5a0b67478b5650aa499a9c2ba7f852d5c168e1b482c330b57f4cc2c324e"
+      },
+      "end2end.onnx": {
+        "bytes": 54330655,
+        "sha256": "5c0a4bf67953e6d2ac43ce15e77dc9d5d354ae18430a47d2c5963a7bc5683e3c"
+      },
+      "source.zip": {
+        "bytes": 50799818,
+        "sha256": "f7fbb6c5c11a1bb70f3d445e4ddec5d144ea89ad5649c081ef976f9b24a0b741"
+      },
+      "detail.json": {
+        "bytes": 1242,
+        "sha256": "7f91c5a2676c6b544d7d8fe3e3c740293ce1d4fae6ee27825122865f304d9095"
+      },
+      "pipeline.json": {
+        "bytes": 3647,
+        "sha256": "212763bd04f0f883491f32db5fbaaf75ae50c756556650468b08868fb0e0d7f0"
+      }
+    }
+  },
+  {
+    "name": "rtmpose_x",
+    "url": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-x_simcc-body7_pt-body7_700e-384x288-71d7b7e9_20230629.zip",
+    "files": {
+      "deploy.json": {
+        "bytes": 356,
+        "sha256": "42cdb5a0b67478b5650aa499a9c2ba7f852d5c168e1b482c330b57f4cc2c324e"
+      },
+      "end2end.onnx": {
+        "bytes": 197660326,
+        "sha256": "df0c0fa91e9870b1515dcaff741fd76cc753dcfb12786862f61b243bae81cd52"
+      },
+      "source.zip": {
+        "bytes": 184294200,
+        "sha256": "1174dd5ccf780501835017eb7376a93fc202238457549a8af8f6aa6d44ae548a"
+      },
+      "detail.json": {
+        "bytes": 1242,
+        "sha256": "2cc22aa982923b7747ee1c400d116f813c929483f92859aac1dd269529c3e945"
+      },
+      "pipeline.json": {
+        "bytes": 3647,
+        "sha256": "aa01774999e1a9bac56e5147603418d577f7a5ab0e659dd386fae7fa3a444155"
+      }
+    }
+  },
+  {
+    "name": "rtmpose_l",
+    "url": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-l_simcc-body7_pt-body7_420e-256x192-4dba18fc_20230504.zip",
+    "files": {
+      "deploy.json": {
+        "bytes": 356,
+        "sha256": "42cdb5a0b67478b5650aa499a9c2ba7f852d5c168e1b482c330b57f4cc2c324e"
+      },
+      "end2end.onnx": {
+        "bytes": 110596989,
+        "sha256": "cff059fd58a2c0d5fabaddcd66a96abcfb327563bcb0149ea59c9de4a8990fe2"
+      },
+      "source.zip": {
+        "bytes": 103235246,
+        "sha256": "121f42bf3f3e28f2cf254696ae649e58459513f65d2b4580959b688c0b2c8302"
+      },
+      "detail.json": {
+        "bytes": 1242,
+        "sha256": "8000431682ac3aa49ef4874391c2f9a68cc3eb88247a2bd2567a32001d12688b"
+      },
+      "pipeline.json": {
+        "bytes": 3647,
+        "sha256": "212763bd04f0f883491f32db5fbaaf75ae50c756556650468b08868fb0e0d7f0"
+      }
+    }
+  },
+  {
+    "name": "yolox_tiny",
+    "url": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/yolox_tiny_8xb8-300e_humanart-6f3252f9.zip",
+    "files": {
+      "deploy.json": {
+        "bytes": 338,
+        "sha256": "2d751e99c64375915a79a8aefc2c72ec7dff63e6b414a91e5a41a10929d7abff"
+      },
+      "end2end.onnx": {
+        "bytes": 20283006,
+        "sha256": "ceb11c07298f95c50d7c5abeb906d03340c85f23aa79e3e66966e7fb6c307250"
+      },
+      "source.zip": {
+        "bytes": 18887737,
+        "sha256": "36e09ca555916253fa1b5d51bec01e48e98e1f0af966c51ce3e844d8c8fc4cfc"
+      },
+      "detail.json": {
+        "bytes": 1256,
+        "sha256": "cb2a398b5f790455283dbde70b13e698e99d24f6ace2859604624538dda819a9"
+      },
+      "pipeline.json": {
+        "bytes": 3763,
+        "sha256": "4768bf7ade7308c244c877719281668309073beb97e764fec17a799881199df6"
+      }
+    }
+  }
+]

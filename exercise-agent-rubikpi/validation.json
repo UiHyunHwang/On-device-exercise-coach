@@ -1,0 +1,221 @@
+{
+  "scope": "Container hardware smoke, isolated UI, separate LLM, cached-observation replay",
+  "destination_board_tested": false,
+  "fresh_physical_exercise_tested": false,
+  "image_id": "sha256:1cb1b5056e108c236a16f46ee89f1a66ddb5b23fbf1daea2ba3e9e332b24a4db",
+  "ui": {
+    "/": {
+      "status": 200,
+      "bytes": 19255
+    },
+    "/stereo": {
+      "status": 200,
+      "bytes": 8408
+    },
+    "/api/stereo/0/photo.jpg": {
+      "status": 200,
+      "bytes": 27062
+    },
+    "/api/stereo/1/photo.jpg": {
+      "status": 200,
+      "bytes": 26478
+    }
+  },
+  "stereo": {
+    "calibrated": false,
+    "calibration": {
+      "calibration_id": "7e7498051957cf58",
+      "enabled": true,
+      "floor_id": null,
+      "hardware_sync_verified": false,
+      "message": "스테레오 보정 적용 · 새 운동부터 깊이를 기록해요.",
+      "observation_fresh": false,
+      "physical_distance_verified": false,
+      "right_camera": {
+        "frame_age_ms": 257.18135002534837,
+        "live": true,
+        "sequence": 2
+      },
+      "timing": {
+        "hardware_sync_verified": false,
+        "mode": "waiting",
+        "raw_delta_ms": -20.76,
+        "ready": false,
+        "reference_pts_ns": 44253328643717
+      }
+    },
+    "cameras": [
+      {
+        "age_ms": 48.3,
+        "fps": 13.9,
+        "id": 0,
+        "live": true,
+        "pts_ns": 44253537581946,
+        "sequence": 619559
+      },
+      {
+        "age_ms": 48.0,
+        "fps": 14.14,
+        "id": 1,
+        "live": true,
+        "pts_ns": 44253516822373,
+        "sequence": 619562
+      }
+    ],
+    "error": null,
+    "hardware_sync_verified": false,
+    "height": 720,
+    "width": 1280
+  },
+  "native_app_remained_healthy": true,
+  "llm": {
+    "reply": "안녕하세요, 오늘도 즐거운 하루 보내시길 바랍니다.",
+    "seconds": 6.237859629007289,
+    "model": "models/Qwen3.5-4B-Q5_K_M.gguf"
+  },
+  "replay_wall_seconds_including_container_start": 55.39235402099439,
+  "replay": {
+    "state": "ready",
+    "frames": 726,
+    "backend": "board_instanthmr",
+    "stereo_body_used": true,
+    "stage_seconds": {
+      "resource_wait": 0.00029472701135091484,
+      "stereo_observations": 0.0,
+      "initialization": 1.1686007550160866,
+      "image_inference": 18.099541792995296,
+      "contact_fit": 19.517354347975925,
+      "stereo_body_fit": 5.076941628998611,
+      "floor_estimation": 4.910951092024334,
+      "final_ground_fit": 0.0,
+      "temporal_mesh_projection": 3.439397200010717,
+      "save": 0.15421650200732984
+    },
+    "ground_refinement": {
+      "used": false,
+      "reason": "floor_quality_rejected",
+      "metrics": {
+        "training_points": 1014,
+        "inliers": 491,
+        "inlier_ratio": 0.48422090729783035,
+        "validation_points": 3351,
+        "validation_inlier_ratio": 0.5622202327663384,
+        "validation_p95_m": 0.03700727795975138,
+        "normal_spread_deg": 1.4176403585647497,
+        "height_spread_m": 0.14145044115611494,
+        "extent_camera_xz_m": [
+          2.5016634213472084,
+          2.1725018149146846
+        ],
+        "prior_angle_deg": 0.94126442932593,
+        "prior_height_change_m": 0.06854026887350273,
+        "floor_reference_m": [
+          0.5763368606567383,
+          0.9964237213134766,
+          3.2072174549102783
+        ],
+        "local_height_spread_m": 0.03616554049130127,
+        "prior_validation_p95_m": 0.18647276177656985
+      },
+      "seconds": 4.910951092024334,
+      "fit_seconds": 0.0
+    },
+    "contact_summary": {
+      "used": true
+    }
+  },
+  "cached_observations_used": true,
+  "floor_active_by_default": false,
+  "personal_data_included": false,
+  "limits": [
+    "Friend board not available for validation",
+    "No fresh physical workout",
+    "Prior stereo calibration must be checked after transport",
+    "Prior floor plane archived only",
+    "Not a new full-app speed benchmark"
+  ],
+  "hardware_smoke": {
+    "affinity": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "camera": {
+      "cameras": [
+        {
+          "id": 0,
+          "live": true,
+          "sequence": 616955,
+          "age_ms": 40.9,
+          "fps": 13.89,
+          "pts_ns": 44067512880957
+        },
+        {
+          "id": 1,
+          "live": true,
+          "sequence": 616957,
+          "age_ms": 67.8,
+          "fps": 13.9,
+          "pts_ns": 44067492496279
+        }
+      ],
+      "error": null,
+      "width": 1280,
+      "height": 720,
+      "hardware_sync_verified": false,
+      "calibrated": false
+    },
+    "detector_outputs": [
+      [
+        1,
+        3549,
+        80
+      ],
+      [
+        1,
+        3549
+      ],
+      [
+        1,
+        3549,
+        4
+      ]
+    ],
+    "instanthmr_outputs": {
+      "mhr_params": [
+        1,
+        204
+      ],
+      "shape_params": [
+        1,
+        45
+      ],
+      "cam_trans": [
+        1,
+        3
+      ],
+      "joints_2d": [
+        1,
+        70,
+        2
+      ]
+    },
+    "mesh_gpu": "QUALCOMM Adreno(TM) 643",
+    "mesh_shape": [
+      1,
+      18439,
+      3
+    ],
+    "gpu": "Adreno (TM) 643",
+    "contact": "contact_body_loaded"
+  },
+  "code_hashes": {
+    "instanthmr_contact.py": "a238d989492e183e14e40e8054f6481df242f55a0b7769736c8b0dac5e3c005a",
+    "instanthmr_stereo.py": "d6de56c1cd26b76b662445e5b0ddb627ac95851c3a739869f389be06c9f08a30",
+    "live_pose.py": "b0732bcfb34bb94e54837c1a653281a0772cb71070a19585cfc64b9074153ad0",
+    "replay_observation_cache.py": "f6bcee209ed7932f1629e7ce45c0119603590eadb8882fd7c8bd0b57cc9702c5",
+    "smplx_observations.py": "c538c4f1034e31242ee67cb11a01616a3b8cd9a004c2d095d0630ad43f817358",
+    "instanthmr_runtime.py": "b4802845f34f364128a28b7bf8b65111275ef3288cb8e3cc6cd17f338912af22"
+  }
+}

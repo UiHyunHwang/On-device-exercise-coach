@@ -1,0 +1,29 @@
+{
+  "model": "InstantHMR medium fit1",
+  "code_commit": "6b187eada5cf1deac6a2eaa1a85edcad7bfba660",
+  "weights_revision": "fcde80ffe1181c946ef99251484c80083e8faede",
+  "files": {
+    "mhr-body.onnx": "eca2224d724f91b9e4f4bd7c86f6eafc74ab59ff0494bfb462e375cd04dac0fb",
+    "medium-backbone-w8a16.bin": "8321fee2129324c0f8e85c4159016b0ff8e6fda31188779b9ea316dcd08f71f2",
+    "medium-fit-head.onnx": "e635888e0e21b455ef294c067cfe4fe846631fa65f90f3e5432dfc891818d97e",
+    "medium-fit-head-selective-int8.onnx": "1c845bb2286c68ae1fa85d36244d4055f47449bbb1011958e2566a431f5538ac"
+  },
+  "provider": "QNN HTP v68 backbone + ORT CPU pose head and MHR",
+  "mesh_acceleration": {
+    "asset": "mesh-constants.npz",
+    "sha256": "6f5ce9d3aded1557dfd354ccfc95631d29292ae05d7b790fcd99b59200cb7b83",
+    "source_sha256": "eca2224d724f91b9e4f4bd7c86f6eafc74ab59ff0494bfb462e375cd04dac0fb",
+    "precision": "FP32",
+    "script": "scripts/extract_mesh_constants.py",
+    "additional_quantization": false
+  },
+  "active_head": "medium-fit-head-selective-int8.onnx",
+  "head_quantization": {
+    "mode": "selective_dynamic_int8",
+    "quantized_linear_layers": 35,
+    "floating_point_outputs": true,
+    "floating_point_kinematics": true,
+    "feature_rounding": "fp16_then_fp32",
+    "validation": "research/quantization_quality_20261128/report.txt"
+  }
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>두 카메라 확인 · 움</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/stereo.css">
+  <script src="/static/mjpeg.js" defer></script>
+  <script src="/static/stereo.js" defer></script>
+</head>
+<body>
+  <main class="stereo-page">
+    <a class="back" href="/">← 운동 화면으로</a>
+    <p class="eyebrow">카메라 설정</p>
+    <h1>두 카메라 확인</h1>
+    <p class="lead">카메라 두 대를 고정하고, 안내에 따라 보정판만 움직여 주세요.</p>
+    <section class="calibration-panel test-panel" aria-labelledby="testTitle">
+      <div class="test-content">
+      <h2 id="testTitle">스테레오 진단 테스트</h2>
+      <p>운동 시작을 누르지 않고 여기서 검사해요. 카메라는 고정해 주세요.</p>
+      <p><strong>① 보정 확인</strong> · 75mm 판 전체를 두 화면에 보이게 들고 정지하세요. 7초 준비 후 8초 촬영해요.</p>
+      <p><strong>② 움직임 확인</strong> · 판을 치우고 전신이 두 화면에 보이게 서세요. 7초 준비 후 5초 정지, 이어서 천천히 스쿼트 두 번을 해요. 총 20초 촬영해요.</p>
+      <p class="calibration-spec">시작 버튼을 누르면 양쪽 영상과 촬영 시각을 보드에 저장해요. 외부로 전송하지 않아요. 취소해도 이미 저장된 부분 영상은 남아요. 재생용 AVI는 평균 프레임 속도를 사용하며 정확한 촬영 간격은 별도 기록에 있어요.</p>
+      <div class="calibration-actions"><button id="testBoard" type="button">① 보정 확인 시작</button><button id="testMotion" type="button">② 움직임 촬영 시작</button><button id="testCancel" type="button" disabled>테스트 취소</button></div>
+      <p id="testMessage" class="capture-instruction" role="status" aria-live="polite">보정 확인부터 시작해 주세요.</p>
+      <p id="testProgress"></p><div id="testFiles" class="calibration-actions"></div>
+      </div>
+      <aside class="test-previews" aria-label="진단용 실시간 카메라">
+        <p class="test-preview-hint">양쪽에 머리 위 여백과 발끝까지 보여야 해요.</p>
+        <figure><figcaption><strong>카메라 0</strong><span id="testCameraStatus0">연결 확인 중</span></figcaption><div class="stereo-view"><img id="testCamera0" alt="진단용 카메라 0 원본 실시간 영상"></div></figure>
+        <figure><figcaption><strong>카메라 1</strong><span id="testCameraStatus1">연결 확인 중</span></figcaption><div class="stereo-view"><img id="testCamera1" alt="진단용 카메라 1 원본 실시간 영상"></div></figure>
+        <p class="calibration-spec">전체 촬영 범위를 보여 주는 원본 영상이에요.</p>
+      </aside>
+    </section>
+    <section class="calibration-panel" aria-labelledby="calibrationTitle">
+      <div class="calibration-heading"><h2 id="calibrationTitle">체커보드 자동 보정</h2><strong id="captureCount">0 / 30쌍</strong></div>
+      <p class="calibration-spec">한 칸 75mm · 가로 9칸 × 세로 7칸 · 양쪽에서 교차점 48개 검출</p>
+      <p id="captureInstruction" class="capture-instruction">판을 두 화면 중앙에 세우고 가만히 유지해 주세요.</p>
+      <p id="captureMessage" role="status" aria-live="polite">자동 촬영 시작을 누르기 전에는 저장하지 않아요.</p>
+      <div class="detection-row"><span id="detection0">카메라 0 · 대기</span><span id="detection1">카메라 1 · 대기</span></div>
+      <label for="holdProgress">정지 확인 · 약 2초</label><progress id="holdProgress" max="1" value="0"></progress>
+      <div class="calibration-actions"><button id="captureStart" type="button">자동 촬영 시작</button><button id="capturePause" type="button" disabled>일시정지</button><button id="captureNew" type="button" hidden>새 촬영 준비</button></div>
+      <p class="calibration-spec">시작 후 보정용 사진 30쌍을 Rubik Pi에 저장해요. 24쌍으로 계산하고 나머지 6쌍으로 검증해요. 저장 장수가 늘어나면 다음 자세로 옮겨 주세요. 판을 거꾸로 뒤집지는 마세요.</p>
+      <p id="calibrationResult" hidden></p>
+    </section>
+    <p id="stereoStatus" class="stereo-status" role="status">두 카메라의 연결을 확인하고 있습니다.</p>
+    <div class="stereo-controls"><label>표시 영상 <select id="stereoDisplay"><option value="rectified" selected>보정된 영상</option><option value="raw">원본 영상</option><option value="diagnostic">관절 관측 확인</option></select></label><label><input id="alignmentLines" type="checkbox" checked> 수평 정렬선</label><span id="stereoApplied"></span></div>
+    <section class="quality-panel" aria-label="3D 관측 품질"><h2>3D 관측 품질</h2><p id="qualityMessage" role="status">운동 중 발·머리 관측을 확인할 수 있어요.</p><div id="qualityRegions" class="detection-row"></div><p id="qualityReasons" class="calibration-spec"></p><p class="calibration-spec">관절 관측 확인에서는 분석에 사용한 원본 프레임을 보여 줘요. 초록색은 깊이에 사용한 점, 주황색은 제외한 점이에요. 오른쪽은 보간 전 촬영 영상이며 현재 실시간 영상보다 늦을 수 있어요.</p></section>
+    <div class="stereo-grid">
+      <figure><figcaption><strong>카메라 0</strong><span id="cameraStatus0">연결 확인 중</span></figcaption>
+        <div class="stereo-view"><img id="camera0" alt="카메라 0 실시간 영상"></div>
+      </figure>
+      <figure><figcaption><strong>카메라 1</strong><span id="cameraStatus1">연결 확인 중</span></figcaption>
+        <div class="stereo-view"><img id="camera1" alt="카메라 1 실시간 영상"></div>
+      </figure>
+    </div>
+    <section class="calibration-panel" aria-labelledby="floorTitle">
+      <div class="calibration-heading"><h2 id="floorTitle">운동할 바닥 설정</h2><strong id="floorCount">0 / 8회</strong></div>
+      <p class="capture-instruction">체커보드를 운동할 바닥에 평평하게 놓아 주세요.</p>
+      <p class="calibration-spec">기존 75mm 체커보드를 사용해요. 카메라를 움직이지 말고 양쪽 영상에 판 전체가 보이는 위치로 판을 옮겨 주세요. 판을 세우거나 책상에 올리면 바닥 기준이 잘못돼요. 얇고 단단한 판을 사용해 주세요.</p>
+      <p id="floorMessage" role="status" aria-live="polite">측정 시작 후 저장 완료 안내가 나올 때까지 판을 그대로 유지해 주세요.</p>
+      <label><input id="floorConfirmed" type="checkbox"> 판이 실제 운동할 바닥에 평평하게 놓여 있어요.</label>
+      <div class="calibration-actions"><button id="floorStart" type="button">바닥 측정 시작</button><button id="floorCancel" type="button" disabled>측정 취소</button></div>
+      <p id="floorResult" class="calibration-spec"></p>
+      <p class="calibration-spec">저장 완료 후 판을 치우고 새 운동을 시작하세요. 바닥을 기준으로 발 들기와 골반 높이를 표시해요. 이 과정은 두 카메라 사이의 기존 보정값을 바꾸지 않아요.</p>
+    </section>
+    <section class="stereo-note">
+      <h2>카메라 보정용 30쌍 촬영 안내</h2>
+      <p>양쪽 화면에 모든 칸이 보여야 해요. 한 자세에서 약 2초 멈추면 자동 저장해요. 반사광이 칸을 가리지 않게 하고, 판을 구부리지 마세요. 탭을 바꿔도 촬영은 계속되므로 멈추려면 일시정지를 눌러 주세요.</p>
+      <p>보정 후에도 실제 거리와 촬영 시각 동기화는 별도로 검증해야 해요.</p>
+      <p>촬영 시각이 다르면 앞뒤 영상에서 관절 이동을 추적해 같은 시각의 위치를 추정해요. 추적이 불확실한 관절은 제외하며, 센서가 동시에 노출되는 하드웨어 동기화와는 달라요.</p>
+      <p>새 운동에서는 좌우에서 대응이 확인된 관절 깊이를 3D 복기에 반영해요. 횟수와 운동 판정은 기존 카메라 0의 관절 분석을 유지해요. 카메라 위치·방향·초점을 바꾸면 다시 보정해야 해요.</p>
+    </section>
+  </main>
+</body>
+</html>

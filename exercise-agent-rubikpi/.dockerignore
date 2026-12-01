@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!payload/**
+!licenses/**
+!container_app.py
+!smoke.py
