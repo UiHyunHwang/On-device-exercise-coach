@@ -11,7 +11,7 @@ An exercise coach for squats and push-ups that runs entirely on one RUBIK Pi 3. 
 **[Watch the demo · 1 min 46 sec · 1080p MP4](docs/demo/workout-coach.mp4)**
 
 ## Board and accelerators
-
+![Picture of our built system](docs/KakaoTalk_20261203_192605360.png)
 | Component | Hardware | Role |
 |:---:|:---:|:---:|
 | Board | Thundercomm&nbsp;RUBIK&nbsp;Pi&nbsp;3<br>Qualcomm&nbsp;QCS6490 | Exercise&nbsp;server<br>Web&nbsp;UI&nbsp;and&nbsp;voice&nbsp;services |
