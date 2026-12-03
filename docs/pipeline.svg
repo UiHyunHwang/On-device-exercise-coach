@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="346" viewBox="0 0 900 346" role="img" aria-labelledby="title desc">
+  <title id="title">On-device exercise coaching pipeline</title>
+  <desc id="desc">Read each row from left to right. Live coaching supplies the video, joints and rep counts used for replay and voice answers.</desc>
+  <rect width="900" height="346" rx="10" fill="#fff"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#222">
+    <text x="12" y="23" font-size="20" font-weight="bold">Live coaching</text>
+    <rect x="12" y="32" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="111" y="53" text-anchor="middle" font-size="16" font-weight="bold">Find the person</text>
+    <text x="111" y="75" text-anchor="middle" font-size="14" font-weight="normal">Dual CSI cameras</text>
+    <text x="111" y="94" text-anchor="middle" font-size="14" font-weight="normal">YOLOX-Tiny on HTP</text>
+    <path d="M213 68h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="238" y="32" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="337" y="53" text-anchor="middle" font-size="16" font-weight="bold">Estimate pose</text>
+    <text x="337" y="75" text-anchor="middle" font-size="14" font-weight="normal">Precision or fast mode</text>
+    <text x="337" y="94" text-anchor="middle" font-size="14" font-weight="normal">Joint coordinates</text>
+    <path d="M439 68h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="464" y="32" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="563" y="53" text-anchor="middle" font-size="16" font-weight="bold">Score each rep</text>
+    <text x="563" y="75" text-anchor="middle" font-size="14" font-weight="normal">Joint angle and time</text>
+    <text x="563" y="94" text-anchor="middle" font-size="14" font-weight="normal">Rep count and depth</text>
+    <path d="M665 68h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="690" y="32" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="789" y="53" text-anchor="middle" font-size="16" font-weight="bold">Give feedback</text>
+    <text x="789" y="75" text-anchor="middle" font-size="14" font-weight="normal">Web UI and LCD</text>
+    <text x="789" y="94" text-anchor="middle" font-size="14" font-weight="normal">Spoken rep count</text>
+    <text x="12" y="137" font-size="20" font-weight="bold">3D replay</text>
+    <rect x="12" y="146" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="111" y="167" text-anchor="middle" font-size="16" font-weight="bold">Read the set</text>
+    <text x="111" y="189" text-anchor="middle" font-size="14" font-weight="normal">Recorded video</text>
+    <text x="111" y="208" text-anchor="middle" font-size="14" font-weight="normal">and joint positions</text>
+    <path d="M213 182h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="238" y="146" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="337" y="167" text-anchor="middle" font-size="16" font-weight="bold">Infer body pose</text>
+    <text x="337" y="189" text-anchor="middle" font-size="14" font-weight="normal">InstantHMR on HTP</text>
+    <text x="337" y="208" text-anchor="middle" font-size="14" font-weight="normal">Pose head on CPU</text>
+    <path d="M439 182h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="464" y="146" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="563" y="167" text-anchor="middle" font-size="16" font-weight="bold">Build the mesh</text>
+    <text x="563" y="189" text-anchor="middle" font-size="14" font-weight="normal">MHR body model</text>
+    <text x="563" y="208" text-anchor="middle" font-size="14" font-weight="normal">Mesh skinning</text>
+    <path d="M665 182h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="690" y="146" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="789" y="167" text-anchor="middle" font-size="16" font-weight="bold">Render replay</text>
+    <text x="789" y="189" text-anchor="middle" font-size="14" font-weight="normal">Adreno GPU</text>
+    <text x="789" y="208" text-anchor="middle" font-size="14" font-weight="normal">Rotatable 3D view</text>
+    <text x="12" y="251" font-size="20" font-weight="bold">Voice coaching</text>
+    <rect x="12" y="260" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="111" y="281" text-anchor="middle" font-size="16" font-weight="bold">Hear the question</text>
+    <text x="111" y="303" text-anchor="middle" font-size="14" font-weight="normal">Headset microphone</text>
+    <text x="111" y="322" text-anchor="middle" font-size="14" font-weight="normal">Spoken English</text>
+    <path d="M213 296h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="238" y="260" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="337" y="281" text-anchor="middle" font-size="16" font-weight="bold">Transcribe</text>
+    <text x="337" y="303" text-anchor="middle" font-size="14" font-weight="normal">Whisper</text>
+    <text x="337" y="322" text-anchor="middle" font-size="14" font-weight="normal">Speech to text</text>
+    <path d="M439 296h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="464" y="260" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="563" y="281" text-anchor="middle" font-size="16" font-weight="bold">Answer</text>
+    <text x="563" y="303" text-anchor="middle" font-size="14" font-weight="normal">Set record for counts</text>
+    <text x="563" y="322" text-anchor="middle" font-size="14" font-weight="normal">Qwen for advice</text>
+    <path d="M665 296h20m-6 -5 6 5 -6 5" fill="none" stroke="#333" stroke-width="2"/>
+    <rect x="690" y="260" width="198" height="72" rx="5" fill="#fff" stroke="#777"/>
+    <text x="789" y="281" text-anchor="middle" font-size="16" font-weight="bold">Speak</text>
+    <text x="789" y="303" text-anchor="middle" font-size="14" font-weight="normal">Piper text to speech</text>
+    <text x="789" y="322" text-anchor="middle" font-size="14" font-weight="normal">Audio output</text>
+  </g>
+</svg>
