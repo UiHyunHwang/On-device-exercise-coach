@@ -32,7 +32,7 @@ def add_style(model,data,metadata):
     colors=np.clip(colors+grain*np.where(materials[:,None]==0,.004,.008),0,1)
     output=dict(data,vertex_material=np.c_[colors,roughness[materials]].astype(np.float32))
     report=dict(metadata);report['render_style']='neutral_clothing_v1'
-    report['style_note']='기본 긴소매·긴바지와 머리 표현입니다. 실제 얼굴·의상 질감을 복원한 것은 아닙니다.'
+    report['style_note']='The avatar uses a generic head, long sleeves and trousers. Facial features and clothing textures are not reconstructed.'
     return output,report
 
 

@@ -2,12 +2,15 @@
   "vision": "hybrid",
   "renderer": "gpu",
   "detector_model": "detector_w8a8.bin",
-  "pose_models": {},
+  "pose_models": {
+    "hrnet_w32": "pose_hrnet_w8a16.bin"
+  },
   "cpu_pose_models": [
     "rtmpose_l"
   ],
   "quality_models": {
-    "balanced": "rtmpose_l"
+    "balanced": "rtmpose_l",
+    "realtime": "hrnet_w32"
   },
   "replay_wholebody": true
 }

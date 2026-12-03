@@ -4,24 +4,33 @@ import math
 
 class Workout:
     def __init__(self, sets, reps, rest_seconds):
-        for value, low, high, label in ((sets, 1, 30, '세트'), (reps, 1, 200, '횟수'),
-                                        (rest_seconds, 0, 600, '휴식 시간')):
+        for value, low, high, label in ((sets, 1, 30, 'Sets'), (reps, 1, 200, 'Reps'),
+                                        (rest_seconds, 0, 600, 'Rest time')):
             if type(value) is not int or not low <= value <= high:
-                raise ValueError(f'{label}은 {low}~{high} 사이의 정수로 입력해 주세요.')
+                raise ValueError(f'{label} must be a whole number from {low} to {high}.')
         self.sets, self.reps, self.rest_seconds = sets, reps, rest_seconds
         self.current_set = 1
         self.set_count = self.completed_sets = 0
+        self.arm_occluded = False
         self.phase = 'calibration'
-        self.deadline = self.ready_since = self.last_ready = self.counting_since = None
+        self.deadline = self.ready_since = self.last_ready = self.last_ready_received = self.counting_since = None
         self.paused = False
         self.remaining = None
 
     def calibrate(self):
+        self.arm_occluded = False
         self.phase = 'calibration'
-        self.deadline = self.ready_since = self.last_ready = self.counting_since = None
+        self.deadline = self.ready_since = self.last_ready = self.last_ready_received = self.counting_since = None
 
     def observe(self, observation, at, now, up):
         if self.paused:
+            return
+        if self.arm_occluded and self.last_ready is not None and now-self.last_ready > .45:
+            self.tick(now)
+        # Bridge a brief arm-tracking dropout, but require a fresh valid frame to advance.
+        self.arm_occluded = bool(observation.get('arm_occluded') and self.last_ready is not None
+                                 and 0 <= now-self.last_ready <= .45 and 0 <= now-at <= .8)
+        if self.arm_occluded:
             return
         ready = observation.get('valid') and observation.get('angle', 0) >= up and 0 <= now-at <= .8
         if not ready:
@@ -30,21 +39,36 @@ class Workout:
                 self.calibrate()
             return
         if self.last_ready is None or at-self.last_ready > .8:
+            if self.phase in ('announcing', 'countdown'):
+                self.calibrate()
             self.ready_since = at
         self.last_ready = at
+        self.last_ready_received = now
         if self.phase == 'calibration' and at-self.ready_since >= 1:
             self.phase = 'announcing'
             self.deadline = now+1.5
+        elif self.phase in ('announcing', 'countdown'):
+            self.tick(now)
 
     def tick(self, now):
         if self.paused:
             return
+        if self.arm_occluded and self.last_ready is not None:
+            if now-self.last_ready > .45:
+                self.ready_since = self.last_ready = None
+                self.arm_occluded = False
+            elif self.phase in ('announcing', 'countdown'):
+                return
         if self.phase in ('announcing', 'countdown') and (self.last_ready is None or now-self.last_ready > .8):
-            self.calibrate()
+            # A slow, valid result may arrive shortly before its capture timestamp expires.
+            # Wait for the next fresh observation before advancing the countdown.
+            if self.last_ready_received is None or now-self.last_ready_received > .8:
+                self.calibrate()
+            return
         elif self.phase == 'rest' and now >= self.deadline:
             self.current_set += 1
             self.set_count = 0
-            if self.last_ready is not None and now-self.last_ready <= .8 and now-self.ready_since >= 1:
+            if not self.arm_occluded and self.last_ready is not None and now-self.last_ready <= .8 and now-self.ready_since >= 1:
                 self.phase = 'countdown'
                 self.deadline = now+3
             else:
@@ -107,14 +131,15 @@ class Workout:
 
 
 def feedback(counter):
-    count, good, invalid = counter.total, counter.good, counter.invalid
+    return rep_feedback(counter.total, counter.good, counter.invalid)
+
+
+def rep_feedback(count, good, invalid):
     if not count:
-        return '완료한 반복이 없어 자세에 대한 전반적인 피드백을 만들기 어려워요.'
-    text = f'총 {count}회를 완료했고, {good}회는 설정한 목표 깊이에 도달했어요. '
-    if count == good:
-        text += '기록된 모든 반복에서 목표 깊이까지 내려갔다가 다시 펴는 동작을 확인했어요. '
-    else:
-        text += f'{count-good}회는 최소 인정 범위를 채웠지만 목표 깊이 또는 유지 시간을 채우지 못했어요. 다음에는 편안한 범위에서 깊이와 속도를 일정하게 유지해 보세요. '
+        return 'There are no completed reps to review.'
+    text = f'Completed reps: {count}. Reps that reached the target depth: {good}. '
+    if count != good:
+        text += f'{count-good} met the minimum requirements for a counted rep. '
     if invalid:
-        text += f'미인정 동작은 {invalid}회였어요. 최소 깊이와 동작 시간을 채운 뒤 다시 펴 주세요. '
-    return text+'이 피드백은 카메라에서 측정한 관절각과 반복 기록을 기준으로 합니다.'
+        text += f'Movements that were not counted: {invalid}. '
+    return text+'This feedback is based on camera-measured joint angles and the rep count.'

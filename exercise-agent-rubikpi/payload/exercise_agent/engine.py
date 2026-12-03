@@ -6,7 +6,7 @@ from .camera import CameraClient
 from .stereo import StereoReplay
 from .vision import Pose,Detector,EDGES,TRIPLES,angle
 from .movement import Movement
-from .workout import Workout,feedback
+from .workout import Workout,feedback,rep_feedback
 from .coach import Coach,fallback,intent,KNOWLEDGE
 from .avatar import record_pose
 from .replay_details import ReplayDetails
@@ -15,6 +15,36 @@ from .replay_prefetch import RestReplay
 from . import accelerators
 
 log=logging.getLogger(__name__)
+def box_iou(a, b):
+    width = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    height = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    overlap = width * height
+    union = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - overlap
+    return overlap / max(1, union)
+
+
+def workout_target(boxes, previous, frame_width):
+    if not len(boxes):
+        return None
+    if previous is None:
+        # At startup the athlete takes the central position.
+        distances = [abs((b[0]+b[2])/2 - frame_width/2) / frame_width for b in boxes]
+        order = sorted(range(len(boxes)), key=distances.__getitem__)
+        if len(order) > 1 and distances[order[1]] - distances[order[0]] < .08:
+            return None
+    else:
+        overlaps = [box_iou(b, previous) for b in boxes]
+        order = sorted(range(len(boxes)), key=overlaps.__getitem__, reverse=True)
+        if overlaps[order[0]] < .18:
+            return None
+        if len(order) > 1 and overlaps[order[0]] - overlaps[order[1]] < .12:
+            return None
+    chosen = boxes[order[0]]
+    if any(box_iou(chosen, boxes[i]) > .35 for i in order[1:]):
+        return None
+    return chosen
+
+
 class Engine:
     def __init__(self,root,autostart=True):
         self.root=Path(root);self.lock=threading.RLock();self.camera=CameraClient('http://127.0.0.1:8080/photo.jpg')
@@ -29,7 +59,7 @@ class Engine:
             self.consult_messages=[m for m in saved if isinstance(m,dict) and m.get('role') in ('user','assistant')
                 and isinstance(m.get('text'),str) and len(m['text'])<=2400 and all(k in m for k in ('id','at','source'))][-40:]
         except (OSError,ValueError,TypeError):pass
-        self.pose_ms=None;self.frame_at=0;self.analysis_jpeg=None;self.pose_seq=0;self.last_coach=0
+        self.pose_ms=None;self.frame_at=0;self.analysis_jpeg=None;self.pose_seq=0
         self.session_id=None;self.started=None;self.archived=False;self.last_session=None
         self.last_event=None;self.detector=None;self.last_detection=0
         self.framing={};self.framing_at=0;self.framing_epoch=-1
@@ -54,7 +84,7 @@ class Engine:
                 elif self.mode=='workout':
                     # Legacy sessions have no user-selected goals. Archive their metrics first.
                     self.save();self.mode='setup';self.active=False
-                if self.mode=='workout':self.add('assistant','준비 자세부터 다시 확인할게요. 기록된 횟수는 유지됩니다.')
+                if self.mode=='workout':self.add('assistant','Let’s check your starting position again. Your rep count is saved.')
             except (KeyError,ValueError,OSError):log.exception('Could not restore workout counters')
             checkpoint.unlink(missing_ok=True)
         if self.mode=='consult':self.messages=copy.deepcopy(self.consult_messages)
@@ -63,6 +93,9 @@ class Engine:
             if paths:
                 try:self.last_session=json.loads(paths[0].read_text())
                 except (OSError,ValueError):pass
+        if self.last_session and (self.last_session.get('feedback') or '').startswith(('완료한 반복이 없어', '총 ')):
+            counter = self.last_session['counter']
+            self.last_session['feedback'] = rep_feedback(counter['count'], counter['good'], counter['invalid'])
         if self.started:self.started_at=time.monotonic()-(time.time()-self.started)
         if self.quality not in self.available_qualities:self.quality='balanced'
         self.replay_capture=ReplayCapture(self.root,[self.camera,self.stereo.right],self.replay_context,
@@ -83,7 +116,7 @@ class Engine:
     def update_camera_demand(self):
         live=self.active or self.mode in ('setup','workout') or time.monotonic()<self.camera_preview_until
         live=live or getattr(self,'camera_work_pending',lambda:False)()
-        interval=.03 if live else .5
+        interval=.03 if live else None
         self.camera.set_poll_interval(interval)
         if self.stereo.right:self.stereo.right.set_poll_interval(interval)
 
@@ -132,6 +165,13 @@ class Engine:
         self.messages.append({'id':uuid.uuid4().hex,'role':role,'text':text,'source':source,'at':time.time(),
                               'refs':[{'title':r['title'],'url':r['url']} for r in (refs or [])]})
         self.messages=self.messages[-60:]
+    def workout_feedback(self,text):
+        self.add('assistant',text)
+        self.speak_workout_cue(text)
+    def speak_workout_cue(self,text):
+        speaker=getattr(self,'speak_workout_feedback',None)
+        if speaker and not self.quiet:
+            speaker(text,self.epoch,self.mode,self.workout.phase if self.workout else None)
     def persist_dialogue(self):
         if self.mode!='consult':return
         from .avatar import atomic_json
@@ -155,13 +195,13 @@ class Engine:
             if action=='setup':
                 movement=Movement(data.get('exercise',self.motion.counter.rules.exercise))
                 quality=data.get('quality',self.quality)
-                if quality not in self.available_qualities:raise ValueError('지원하지 않는 분석 설정입니다.')
+                if quality not in self.available_qualities:raise ValueError('Unsupported tracking mode.')
                 self.save();self.epoch+=1;self.active=False;self.mode='setup';self.motion=movement
                 self.quality=quality
                 self.workout=None;self.observation={};self.analysis_jpeg=None;self.last_event=None;self.messages=[]
             elif action=='start':
                 exercise=data.get('exercise');quality=data.get('quality','balanced')
-                if quality not in self.available_qualities:raise ValueError('지원하지 않는 분석 설정입니다.')
+                if quality not in self.available_qualities:raise ValueError('Unsupported tracking mode.')
                 movement=Movement(exercise)
                 workout=Workout(data.get('sets'),data.get('reps'),data.get('rest_seconds'))
                 self.save();self.epoch+=1;self.motion=movement;self.mode='workout';self.quality=quality
@@ -173,31 +213,33 @@ class Engine:
                     from .avatar import atomic_json
                     from .replay_observation_cache import POLICY
                     atomic_json(self.root/'data/avatars'/self.session_id/'observation-policy.json',dict(policy=POLICY,exercise=self.motion.counter.rules.exercise))
-                self.add('assistant','카메라를 고정한 채 몸을 돌려 측면 전신이 나오게 해 주세요. 먼저 팔이나 다리를 편 준비 자세를 보여 주세요.')
+                self.workout_feedback('Turn sideways so the camera can see your whole body. Hold the starting position.')
             elif action in ('home','consult','finish'):
                 self.replay_capture.capture_once()
                 self.save();self.epoch+=1;self.active=False;self.mode='consult' if action=='consult' else 'home'
-                if action=='finish' and self.session_id:self.mode='summary'
+                if action=='finish' and self.session_id:
+                    self.mode='summary'
+                    self.workout_feedback('Workout finished. Your results are on the screen.')
                 self.motion.missing();self.observation={};self.analysis_jpeg=None
                 if action=='consult':
                     self.messages=copy.deepcopy(self.consult_messages)
-                    if not self.messages:self.add('assistant','궁금한 주제로 편하게 이야기해 주세요. 공부·코딩·일상 질문과 운동 기록을 함께 살펴볼 수 있어요.')
+                    if not self.messages:self.add('assistant','Ask me about your workout, or tell me what else you want to discuss.')
             elif action=='new_chat':
-                if self.mode!='consult':raise ValueError('대화 화면에서 새 대화를 시작해 주세요.')
+                if self.mode!='consult':raise ValueError('Open the coach chat to start a new conversation.')
                 self.epoch+=1;self.messages=[];self.persist_dialogue()
-                self.add('assistant','새 대화를 시작했어요. 무엇을 도와드릴까요?')
+                self.add('assistant','This is a new conversation. How can I help?')
             elif action in ('pause','resume'):
-                if self.mode!='workout' or self.archived:raise ValueError('진행 중인 운동이 없습니다.')
+                if self.mode!='workout' or self.archived:raise ValueError('No workout is in progress.')
                 if action=='pause':self.workout.pause(time.monotonic())
                 else:self.workout.resume(time.monotonic())
                 self.active=action=='resume';self.epoch+=1;self.motion.missing();self.observation={}
             elif action=='quiet':
                 self.quiet=bool(data.get('value',True));self.epoch+=1
-            else:raise ValueError('지원하지 않는 동작입니다.')
+            else:raise ValueError('Unsupported action.')
         return self.snapshot()
     def chat(self,text,reply_mode='careful'):
-        if reply_mode not in ('normal','careful'):raise ValueError('지원하지 않는 답변 방식입니다.')
-        if not isinstance(text,str) or not text.strip() or len(text)>600:raise ValueError('질문은 1~600자로 입력해 주세요.')
+        if reply_mode not in ('normal','careful','voice'):raise ValueError('Unsupported reply mode.')
+        if not isinstance(text,str) or not text.strip() or len(text)>600:raise ValueError('Enter a question between 1 and 600 characters.')
         text=text.strip();command=intent(text) if self.mode=='workout' else None
         with self.lock:
             self.add('user',text)
@@ -205,17 +247,18 @@ class Engine:
                 if command in ('urgent','pain','pause') and self.mode=='workout':
                     self.workout.pause(time.monotonic());self.active=False;self.motion.missing()
                 self.epoch+=1
-                if command=='quiet':self.quiet=True;answer='자동 응원을 껐어요. 횟수와 각도는 계속 화면에 표시할게요.'
-                elif command=='speak':self.quiet=False;answer='자동 응원을 다시 켰어요.'
-                elif command=='pause':answer='운동을 일시정지했어요. 준비되면 다시 시작 버튼을 눌러 주세요.'
-                elif command=='urgent':answer='지금 이런 증상이 있다면 운동을 멈추고 즉시 도움을 요청하세요. 가슴 통증·심한 호흡곤란·실신 등은 119 등 응급 도움을 받아야 할 수 있어요.'
-                else:answer='현재 통증이 있다면 운동을 멈추고 쉬어 주세요. 아픈 부위에 무리하게 깊이를 늘리지 마세요. 통증이 지속되거나 심하면 의료진에게 확인받으세요.'
+                if command=='quiet':self.quiet=True;answer='Encouragement is off. The screen still shows your rep count and joint angles.'
+                elif command=='speak':self.quiet=False;answer='Encouragement is back on.'
+                elif command=='pause':answer='Workout paused. Select Resume when you are ready.'
+                elif command=='urgent':answer='Stop exercising and seek help now. Chest pain, severe trouble breathing, or fainting may require emergency assistance.'
+                else:answer='Stop and rest if you are in pain. If the pain is severe or persists, contact a healthcare professional.'
                 self.add('assistant',answer,refs=[KNOWLEDGE[2]] if command in ('pain','urgent') else None)
                 return self.snapshot()
             if self.busy:
-                self.messages.pop();raise RuntimeError('앞선 답변을 준비하고 있어요. 잠시 뒤 다시 입력해 주세요.')
-            history=[{'role':m['role'],'content':m['text']} for m in self.messages[:-1] if m['role'] in ('user','assistant')]
+                self.messages.pop();raise RuntimeError('The coach is still answering your previous question. Try again shortly.')
+            history=[{'role':m['role'],'content':m['text'],'source':m.get('source')} for m in self.messages[:-1] if m['role'] in ('user','assistant')]
             context=dict(mode=self.mode,session_id=self.session_id,active=self.active,reasoning_enabled=reply_mode=='careful',
+                voice_reply=reply_mode=='voice',
                 counter=copy.deepcopy(self.motion.counter.snapshot()),
                 workout=self.workout.snapshot(time.monotonic()) if self.workout else None,
                 observation=copy.deepcopy(self.observation) if self.active and 0<=time.monotonic()-self.frame_at<1 else {},
@@ -227,15 +270,17 @@ class Engine:
             self.busy=True;epoch=self.epoch;self.llm_error=''
             def generate():
                 partial_id=None
-                def on_chunk(text):
+                def on_chunk(text,*,speakable=False):
                     nonlocal partial_id
                     with self.lock:
                         if self.epoch!=epoch:return
                         if partial_id is None:
-                            self.add('assistant',text,'llm');partial_id=self.messages[-1]['id']
-                        else:
-                            for m in self.messages:
-                                if m['id']==partial_id:m['text']=text[:2400]
+                            self.add('assistant','','llm');partial_id=self.messages[-1]['id']
+                        for m in reversed(self.messages):
+                            if m['id']==partial_id:
+                                m['text']=text[:2400]
+                                if speakable:m['speech_stream']=True
+                                break
                 try:
                     self.replay_prefetch.before_llm()
                     answer,refs=self.coach.reply(text,history,on_chunk=on_chunk,context=context)
@@ -252,8 +297,8 @@ class Engine:
                     with self.lock:
                         if self.epoch==epoch:
                             if partial_id:self.messages=[m for m in self.messages if m['id']!=partial_id]
-                            self.llm_error='로컬 언어 모델의 응답이 지연되었어요.'
-                            self.add('assistant','답변 연결을 확인하고 있어요. 잠시 후 다시 시도해 주세요.','error')
+                            self.llm_error='The local language model did not finish the reply.'
+                            self.add('assistant','The coach could not finish the reply. Please try again shortly.','error')
                 finally:
                     with self.lock:self.busy=False
             threading.Thread(target=generate,daemon=True).start()
@@ -262,10 +307,10 @@ class Engine:
         phase=self.workout.phase
         if phase==previous:return
         self.motion.missing()
-        if phase=='announcing':self.add('assistant','관절각이 안정적으로 잡혔어요. 자, 이제 시작하겠습니다.')
-        elif phase=='countdown':self.add('assistant','3, 2, 1 카운트다운 후 시작합니다.')
-        elif phase=='exercising':self.add('assistant','시작! 지금부터 횟수를 셉니다.')
-        elif phase=='calibration':self.add('assistant','준비 자세와 카메라 각도를 다시 확인할게요. 팔이나 다리를 펴 주세요.')
+        if phase=='announcing':self.add('assistant','Starting position detected. Get ready.')
+        elif phase=='countdown':self.workout_feedback('Get ready to begin.')
+        elif phase=='exercising':self.workout_feedback('Go. I’m counting your reps now.')
+        elif phase=='calibration':self.workout_feedback('Hold your starting position so I can see your joints.')
     def tick_workout(self,now=None):
         if self.mode!='workout' or not self.active or not self.workout:return
         previous=self.workout.phase;self.workout.tick(time.monotonic() if now is None else now)
@@ -292,7 +337,7 @@ class Engine:
                                 reason='deferred_until_rest')
                 if not record_pose(self.root,self.session_id,**record,wholebody=wholebody,stereo=stereo):
                     self.replay_recording_error=True
-                elif packet is not None and bbox is not None:
+                elif self.workout.current_set==1 and packet is not None and bbox is not None:
                     self.replay_details.submit(self.session_id,packet,bbox,self.detector,record)
             except OSError:
                 self.replay_recording_error=True;log.exception('Pose recording failed')
@@ -310,40 +355,26 @@ class Engine:
             finished=self.workout.rep(now)
             if finished:
                 self.epoch+=1;self.motion.missing()
-                self.add('assistant',f'{self.workout.completed_sets}세트 목표 {self.workout.reps}회를 채웠어요. 고생하셨어요!')
+                set_complete=f'{self.workout.set_count}. Set {self.workout.completed_sets} complete. '
                 if self.workout.phase=='complete':
                     self.active=False;self.mode='summary';self.save()
+                    self.workout_feedback(set_complete+'Workout complete. Well done!')
                     self.add('assistant',self.last_session['feedback'])
-                else:self.add('assistant',f'{self.workout.rest_seconds}초 동안 쉬어 주세요. 휴식 후 다음 세트를 시작합니다.')
+                else:self.workout_feedback(set_complete+f'Rest for {self.workout.rest_seconds} seconds.')
                 return
         else:
-            self.add('assistant',fallback(event));return
-        # Routine praise is emitted only at every fifth accepted rep, across sets.
-        if self.quiet or event['count']%5 or self.busy:return
-        self.busy=True;self.last_coach=now;epoch=self.epoch;event_time=now
-        def generate():
-            try:
-                self.replay_prefetch.before_llm()
-                text=self.coach.encouragement(event)
-                with self.lock:
-                    # Never surface stale praise after another rep, pause or mode change.
-                    if (self.epoch==epoch and self.active and self.workout.phase=='exercising' and not self.quiet and
-                        self.last_event is event and time.monotonic()-event_time<10):self.add('assistant',text,'llm')
-            except Exception:
-                log.warning('LLM encouragement unavailable')
-                with self.lock:
-                    if self.epoch==epoch and self.active and not self.quiet and self.last_event is event and time.monotonic()-event_time<10:
-                        self.add('assistant','잘 하고 있어요!')
-            finally:
-                with self.lock:self.busy=False
-        threading.Thread(target=generate,daemon=True).start()
+            self.workout_feedback(fallback(event));return
+        count=f'{self.workout.set_count}.'
+        if not self.quiet and event['count']%5==0:
+            self.add('assistant',fallback(event))
+        self.speak_workout_cue(count)
     def vision_loop(self):
-        boxes=[];previous_box=None;last_det=0;last_seq=-1;seen_epoch=-1;last_publish=0
+        boxes=[];previous_box=None;target=None;tracked_session=None;last_det=0;last_seq=-1;seen_epoch=-1;last_publish=0
         while True:
             live_gate=None
             try:
                 with self.lock:
-                    self.tick_workout();self.update_camera_demand();active=self.active;epoch=self.epoch;quality=self.quality
+                    self.tick_workout();self.update_camera_demand();active=self.active;epoch=self.epoch;quality=self.quality;session=self.session_id
                 if not active:time.sleep(.15);continue
                 if self.replay_prefetch.resting():time.sleep(.02);continue
                 live_gate=self.replay_prefetch.live_gate()
@@ -356,46 +387,45 @@ class Engine:
                         if hasattr(old,'close'):old.close()
                     self.models.clear();self.models[name]=accelerators.pose(self.root,name,self.hardware)
                 with self.lock:self.model_ready=True
-                if epoch!=seen_epoch:last_det=0;boxes=[];previous_box=None;seen_epoch=epoch
+                if epoch!=seen_epoch:last_det=0;boxes=[];target=None;seen_epoch=epoch
+                if session!=tracked_session:previous_box=None;tracked_session=session
                 frame,at,seq,error=self.camera.read();now=time.monotonic()
                 if frame is None or error or now-at>1.5:
                     with self.lock:
                         if epoch!=self.epoch or not self.active:continue
-                        self.motion.missing();self.observation={'valid':False,'message':'카메라의 새 영상을 기다리고 있어요.'};self.analysis_jpeg=None
+                        self.motion.missing();self.observation={'valid':False,'message':'Waiting for a fresh camera frame.'};self.analysis_jpeg=None
                         self.observe_workout(self.observation,now,now)
                     time.sleep(.1);continue
                 if seq==last_seq:time.sleep(.02);continue
                 last_seq=seq
                 if now-last_det>.6:
                     boxes=self.detector(frame);last_det=now
-                    if len(boxes)==1 and previous_box is not None:
-                        b=boxes[0];p=previous_box
-                        overlap=max(0,min(b[2],p[2])-max(b[0],p[0]))*max(0,min(b[3],p[3])-max(b[1],p[1]))
-                        area=max(1,min((b[2]-b[0])*(b[3]-b[1]),(p[2]-p[0])*(p[3]-p[1])))
-                        if overlap/area<.2:
-                            with self.lock:self.motion.missing()
-                    previous_box=boxes[0] if len(boxes)==1 else None
-                if len(boxes)!=1:
+                    target=workout_target(boxes,previous_box,frame.shape[1])
+                    if target is not None:previous_box=tuple(target[:4])
+                if target is None:
                     with self.lock:
                         if epoch!=self.epoch:continue
                         self.people=len(boxes);self.motion.missing();self.analysis_jpeg=None
                         self.framing=target_frame(boxes,frame.shape);self.framing_at=at;self.framing_epoch=epoch
-                        self.observation={'valid':False,'message':'카메라에 한 사람의 전신이 나오도록 해 주세요.'}
+                        if not len(boxes):message='Step into view so your whole body is visible.'
+                        elif previous_box is None:message='Move to the center and leave some space between you and the other person.'
+                        else:message='Return to your tracked position and leave space between you and the other person.'
+                        self.observation={'valid':False,'message':message}
                         self.observe_workout(self.observation,now,now)
                     time.sleep(.05);continue
                 packet=self.camera.packet(seq)
-                points,scores,ms=self.models[name](frame,boxes[0][:4])
+                points,scores,ms=self.models[name](frame,target[:4])
                 finished=time.monotonic()
                 with self.lock:
                     if epoch!=self.epoch or not self.active:continue
-                    self.people=1;self.pose_ms=round(ms,1);self.error=''
-                    self.framing=target_frame(boxes,frame.shape,points,scores)
+                    self.people=len(boxes);self.pose_ms=round(ms,1);self.error=''
+                    self.framing=target_frame([target],frame.shape,points,scores)
                     self.framing_at=at;self.framing_epoch=epoch
                     # Results older than one second cannot safely represent a current rep.
                     if finished-at>1.0:
-                        self.motion.missing();self.observation={'valid':False,'message':'관절 분석이 지연되고 있어요. 잠시 준비 자세를 유지해 주세요.'}
+                        self.motion.missing();self.observation={'valid':False,'message':'Joint tracking is delayed. Hold the starting position for a moment.'}
                         self.observe_workout(self.observation,at,finished);continue
-                    observation,event=self.process_movement(points,scores,at,finished,frame.shape,sequence=seq,packet=packet,bbox=boxes[0][:4],
+                    observation,event=self.process_movement(points,scores,at,finished,frame.shape,sequence=seq,packet=packet,bbox=target[:4],
                         live_observation=getattr(self.models[name],'last_replay',None))
                     observation['angle_quality']=getattr(self.models[name],'last_quality',{})
                     observation['angle_space']='camera_2d_projection'
@@ -416,7 +446,7 @@ class Engine:
             except Exception as exc:
                 log.exception('Vision loop error')
                 with self.lock:
-                    self.motion.missing();self.error=str(exc);self.observation={'valid':False,'message':'분석 연결을 복구하고 있어요.'}
+                    self.motion.missing();self.error=str(exc);self.observation={'valid':False,'message':'Reconnecting joint tracking.'}
                 time.sleep(1)
             finally:
                 if live_gate:live_gate.close()

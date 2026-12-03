@@ -1,109 +1,113 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f5f1">
-  <title>운동 코치</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/mjpeg.js"></script><script defer src="/static/autoframe.js"></script><script defer src="/static/app.js"></script><script defer src="/static/avatar.js"></script>
+  <title>Workout Coach</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/mjpeg.js"></script><script defer src="/static/app.js"></script><script defer src="/static/avatar.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="/" aria-label="운동 코치"><span class="wordmark">운동 코치</span></a>
-    <nav aria-label="모드 선택"><span class="nav-label">트레이닝</span>
-      <button id="homeNav" class="tab active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8v8m4-11v14M8 12h8m0-7v14m4-11v8"/></svg><span>운동 시작</span></button>
-      <button id="consultNav" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z"/><path d="M7 10h8m-8 4h5"/></svg><span>AI 코치 상담</span></button>
+    <a class="brand" href="/" aria-label="Workout Coach"><span class="wordmark">Workout Coach</span></a>
+    <nav aria-label="Choose a mode"><span class="nav-label">Training</span>
+      <button id="homeNav" class="tab active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8v8m4-11v14M8 12h8m0-7v14m4-11v8"/></svg><span>Start a workout</span></button>
+      <button id="consultNav" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z"/><path d="M7 10h8m-8 4h5"/></svg><span>Ask the coach</span></button>
     </nav>
-    <div class="sidebar-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><b>기기에서 처리하는 영상</b><p>카메라 영상은 기기에서 분석하며,<br>복기용 자료로 저장합니다.</p><span class="device-label">RUBIK Pi · ON DEVICE</span></div>
+    <div class="sidebar-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><b>On-device video</b><p>Your device analyzes camera footage<br> and saves it for workout replays.</p><span class="device-label">RUBIK Pi · ON DEVICE</span></div>
   </aside>
   <div class="workspace">
-    <header class="topbar"><div class="breadcrumb"><span>내 트레이닝</span><span class="breadcrumb-separator">/</span><b id="pageLabel">운동 시작</b></div><div class="connection"><span id="dot" class="dot"></span><span id="connection">연결 확인 중</span></div></header>
+    <header class="topbar"><div class="breadcrumb"><span>My training</span><span class="breadcrumb-separator">/</span><b id="pageLabel">Start a workout</b></div><div class="connection"><span id="dot" class="dot"></span><span id="connection">Checking connection</span></div></header>
     <div id="error" class="error" role="alert" hidden></div>
     <main id="main" data-mode="home">
       <section id="home" aria-labelledby="homeTitle">
-        <div class="page-heading"><div><p class="eyebrow">오늘의 트레이닝</p><h1 id="homeTitle">운동을 선택하세요.</h1><p class="lead">한 번의 움직임부터, 각도와 깊이를 확인하며 시작하세요.</p></div><span class="section-index" aria-hidden="true">01 — 02</span></div>
+        <div class="page-heading"><div><p class="eyebrow">Today’s workout</p><h1 id="homeTitle">Choose an exercise</h1><p class="lead">Track your joint angles and depth with each rep.</p></div><span class="section-index" aria-hidden="true">01 — 02</span></div>
         <div class="setup-layout"><div class="exercise-selection">
           <div class="exercise-grid">
-            <button class="exercise selected" data-exercise="squat" aria-pressed="true"><span class="exercise-meta"><span>01</span><span>하체</span></span><span class="exercise-name">스쿼트</span><span class="exercise-description">무릎의 굽힘과 동작 깊이</span>
+            <button class="exercise selected" data-exercise="squat" aria-pressed="true"><span class="exercise-meta"><span>01</span><span>Lower body</span></span><span class="exercise-name">Squat</span><span class="exercise-description">Track knee bend and squat depth</span>
               <img class="exercise-art exercise-portrait" src="/static/assets/squat-athlete.webp" alt="" aria-hidden="true" width="768" height="512" decoding="async">
-              <span class="exercise-bottom"><span class="choose">선택됨</span><span class="selection-mark" aria-hidden="true"></span></span>
+              <span class="exercise-bottom"><span class="choose">Selected</span><span class="selection-mark" aria-hidden="true"></span></span>
             </button>
-            <button class="exercise" data-exercise="pushup" aria-pressed="false"><span class="exercise-meta"><span>02</span><span>상체</span></span><span class="exercise-name">팔굽혀펴기</span><span class="exercise-description">팔꿈치의 굽힘과 동작 깊이</span>
+            <button class="exercise" data-exercise="pushup" aria-pressed="false"><span class="exercise-meta"><span>02</span><span>Upper body</span></span><span class="exercise-name">Push-up</span><span class="exercise-description">Track elbow bend and push-up depth</span>
               <img class="exercise-art exercise-portrait" src="/static/assets/pushup-athlete.webp" alt="" aria-hidden="true" decoding="async">
-              <span class="exercise-bottom"><span class="choose">선택하기</span><span class="selection-mark" aria-hidden="true"></span></span>
+              <span class="exercise-bottom"><span class="choose">Select</span><span class="selection-mark" aria-hidden="true"></span></span>
             </button>
           </div>
-          <div class="start-bar"><div class="quality-control"><label for="quality">분석 모드</label><select id="quality" aria-describedby="qualityHint"><option value="balanced">정밀 · 권장</option><option value="accurate">최대 정밀 · 반응 느림</option><option value="realtime">빠른 반응</option></select><p id="qualityHint">정확도를 우선하며 불확실한 관절은 다시 확인합니다. 카메라를 측면에 놓아 주세요.</p></div><button id="start" class="primary"><span id="startLabel">스쿼트 목표 설정</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
-          <article id="lastSession" class="last-session" hidden><span class="session-check" aria-hidden="true">✓</span><div><h3>방금 마친 운동</h3><p id="sessionSummary"></p><button id="lastReplay" class="text-button">3D 자세 복기</button></div></article>
-          <details class="avatar-profile"><summary>내 3D 아바타 등록</summary>
-            <p>몸에 붙는 옷을 입고 머리부터 발끝까지 보여 주세요. 카메라는 몸통 높이에 수평으로 놓고, 가능하면 2~3m 거리를 유지해 주세요. 정면에서는 팔을 조금 벌리고, 측면에서는 팔이 몸통을 가리지 않게 합니다.</p>
-            <label for="avatarHeight">키 (cm)</label><input id="avatarHeight" type="number" min="100" max="220" value="170"><button id="saveAvatarHeight" class="secondary">키 저장</button>
-            <p>3초 준비 후 여러 프레임을 측정합니다. 완료 안내가 나올 때까지 같은 자세를 유지해 주세요.</p>
-            <img id="avatarCamera" alt="아바타 등록용 카메라 미리보기" hidden>
+          <div class="start-bar"><div class="quality-control"><label for="quality">Tracking mode</label><select id="quality" aria-describedby="qualityHint"><option value="balanced">Precise (recommended)</option><option value="accurate">Highest precision (slower)</option><option value="realtime">Fast feedback</option></select><p id="qualityHint">Prioritizes accuracy and rechecks uncertain joints. Position the camera to one side.</p></div><button id="start" class="primary"><span id="startLabel">Set squat goals</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+          <article id="lastSession" class="last-session" hidden><span class="session-check" aria-hidden="true">✓</span><div><h3>Last workout</h3><p id="sessionSummary"></p><button id="lastReplay" class="text-button">3D replay</button></div></article>
+          <details class="avatar-profile"><summary>Set up my 3D avatar</summary>
+            <p>Wear fitted clothing and keep your whole body in view. Place the camera level at torso height, ideally 2–3 m away. For the front view, hold your arms slightly apart. For the side view, keep your arms clear of your torso.</p>
+            <label for="avatarHeight">Height (cm)</label><input id="avatarHeight" type="number" min="100" max="220" value="170"><button id="saveAvatarHeight" class="secondary">Save height</button>
+            <p>Capture starts after 3 seconds and uses several frames. Hold your pose until the measurement is complete.</p>
+            <img id="avatarCamera" alt="Camera preview for avatar setup" hidden>
             <p id="avatarCameraStatus" role="status" hidden></p>
-            <div class="goal-actions"><button id="captureFront" class="secondary">정면 측정</button><button id="captureSide" class="secondary">측면 측정</button><button id="previewAvatar" class="primary">아바타 미리보기</button></div>
-            <p id="avatarProfileStatus" role="status">정면·측면 측정을 완료하면 체형을 맞춥니다.</p><small>사진은 저장하지 않습니다. 키·관절 좌표·몸 윤곽의 너비 수치만 보드에 보관합니다.</small>
+            <div class="goal-actions"><button id="captureFront" class="secondary">Capture front view</button><button id="captureSide" class="secondary">Capture side view</button><button id="previewAvatar" class="primary">Preview avatar</button></div>
+            <p id="avatarProfileStatus" role="status">Capture both views to fit the avatar to your measurements.</p><small>The board stores only your height, joint coordinates and silhouette widths. It does not save photos from avatar setup.</small>
           </details>
         </div>
-        <aside class="preparation" aria-labelledby="preparationTitle"><div class="prep-heading"><span class="eyebrow">시작 전 확인</span><h2 id="preparationTitle">카메라는 몸의 옆에.</h2></div>
-          <img class="setup-art setup-illustration" src="/static/assets/camera-placement.webp" alt="사람의 옆에 카메라를 놓고 전신을 촬영하는 배치" decoding="async">
-          <ol class="prep-steps"><li><span>1</span><div><b>전신이 보이게 놓기</b><p>머리부터 발끝까지 화면 안에<br>들어오도록 거리를 맞춰 주세요.</p></div></li><li><span>2</span><div><b>측면으로 서기</b><p>관절이 겹치거나 가려지지 않게<br>카메라에 옆모습을 보여 주세요.</p></div></li><li><span>3</span><div><b>편 자세에서 시작하기</b><p>팔이나 다리를 편 채 잠시 기다리면<br>준비 자세를 확인합니다.</p></div></li></ol><div class="prep-note">굽힌 뒤 다시 펴면 <b>1회</b>로 기록돼요.</div>
+        <aside class="preparation" aria-labelledby="preparationTitle"><div class="prep-heading"><span class="eyebrow">Before you start</span><h2 id="preparationTitle">Position the camera at your side</h2></div>
+          <img class="setup-art setup-illustration" src="/static/assets/camera-placement.webp" alt="Side-view camera placement with the entire body in frame" decoding="async">
+          <ol class="prep-steps"><li><span>1</span><div><b>Keep your whole body in view</b><p>Adjust your distance so your head<br> and feet are both in the frame.</p></div></li><li><span>2</span><div><b>Stand sideways</b><p>Turn your side toward the camera<br> and keep your joints visible.</p></div></li><li><span>3</span><div><b>Start with your limbs straight</b><p>Hold your arms or legs straight briefly<br> while the camera checks your starting position.</p></div></li></ol><div class="prep-note">Bend and straighten again to complete <b>one rep</b>.</div>
         </aside></div>
       </section>
       <section id="setup" hidden aria-labelledby="setupTitle">
-        <div class="page-heading"><div><p class="eyebrow">운동 목표 설정</p><h1 id="setupTitle">스쿼트, 얼마나 진행할까요?</h1><p class="lead">몇 세트, 몇 회 진행할지와 세트 사이 휴식 시간을 입력해 주세요.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow">Workout goals</p><h1 id="setupTitle">Set your squat goals</h1><p class="lead">Choose your sets, reps and rest time between sets.</p></div></div>
         <form id="goalForm" class="goal-form">
           <div class="goal-fields">
-            <label for="sets">몇 세트 할까요?<span><input id="sets" name="sets" type="number" min="1" max="30" step="1" value="3" required> 세트</span></label>
-            <label for="reps">한 세트에 몇 회 할까요?<span><input id="reps" name="reps" type="number" min="1" max="200" step="1" value="10" required> 회</span></label>
-            <label for="restSeconds">세트 사이 얼마나 쉴까요?<span><input id="restSeconds" name="rest_seconds" type="number" min="0" max="600" step="1" value="30" required> 초</span></label>
+            <label for="sets">How many sets?<span><input id="sets" name="sets" type="number" min="1" max="30" step="1" value="3" required> sets</span></label>
+            <label for="reps">How many reps per set?<span><input id="reps" name="reps" type="number" min="1" max="200" step="1" value="10" required> reps</span></label>
+            <label for="restSeconds">How long will you rest between sets?<span><input id="restSeconds" name="rest_seconds" type="number" min="0" max="600" step="1" value="30" required> s</span></label>
           </div>
-          <p class="goal-note">입력 후 관절 인식과 카메라 각도를 확인합니다. 준비가 되면 3, 2, 1 카운트다운 후 횟수를 세기 시작해요.</p>
-          <div class="goal-actions"><button id="setupBack" type="button" class="secondary">운동 다시 선택하기</button><button id="goalSubmit" type="submit" class="primary">입력 완료 · 자세 확인하기</button></div>
+          <p class="goal-note">Next, the camera checks your joints and starting position. Rep counting starts after a 3, 2, 1 countdown.</p>
+          <div class="goal-actions"><button id="setupBack" type="button" class="secondary">Choose another exercise</button><button id="goalSubmit" type="submit" class="primary">Check starting position</button></div>
         </form>
       </section>
       <section id="summary" hidden aria-labelledby="summaryTitle">
-        <div class="page-heading"><div><p class="eyebrow">운동 결과</p><h1 id="summaryTitle">모든 세트를 마쳤어요!</h1><p class="lead">끝까지 함께해 주셔서 고생하셨어요.</p></div></div>
-        <article class="feedback-card"><h2 id="resultExercise"></h2><p id="resultCounts"></p><h3>전반적인 자세 피드백</h3><p id="resultFeedback"></p></article>
-        <div class="goal-actions"><button id="resultHome" class="secondary">홈화면으로 돌아가기</button><button id="resultReplay" class="secondary">3D 자세 복기</button><button id="retry" class="primary">해당 운동 다시 하기</button></div>
+        <div class="page-heading"><div><p class="eyebrow">Workout results</p><h1 id="summaryTitle">All sets complete!</h1><p class="lead">Nice work finishing your workout.</p></div></div>
+        <article class="feedback-card"><h2 id="resultExercise"></h2><p id="resultCounts"></p><h3>Form feedback</h3><p id="resultFeedback"></p></article>
+        <div class="goal-actions"><button id="resultHome" class="secondary">Back to home</button><button id="resultReplay" class="secondary">3D replay</button><button id="retry" class="primary">Repeat this workout</button></div>
       </section>
       <section id="workout" hidden aria-labelledby="exerciseTitle">
-        <div class="page-heading workout-title"><div><p class="eyebrow">진행 중인 운동</p><h1 id="exerciseTitle">스쿼트</h1></div><div class="session-time"><span>진행 시간</span><b id="elapsed">00:00</b></div></div>
+        <div class="page-heading workout-title"><div><p class="eyebrow">Workout in progress</p><h1 id="exerciseTitle">Squat</h1></div><div class="session-time"><span>Elapsed time</span><b id="elapsed">00:00</b></div></div>
         <div class="workout-progress"><span id="setProgress"></span><strong id="workoutCue" role="status" aria-live="polite"></strong><span id="goalProgress"></span></div>
         <div class="workout-grid"><div class="workout-main">
-          <div class="camera-card"><div class="camera-toolbar"><span class="camera-state"><i aria-hidden="true"></i><span id="liveLabel">실시간 카메라</span></span><div class="segmented" aria-label="영상 보기"><button id="analysisView" class="selected" aria-pressed="true">관절 분석</button><button id="liveView" aria-pressed="false">원본 영상</button></div></div><div class="camera-stage"><img id="preview" alt="운동 카메라 화면"><div id="cameraPlaceholder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>카메라 영상을 연결하고 있어요.</span></div><span id="fps"></span><span class="camera-corner top-left"></span><span class="camera-corner bottom-left"></span></div><div class="framing-toolbar"><button id="autoFrame" type="button" aria-pressed="true">자동 프레이밍 <span id="autoFrameToggle">켜짐</span></button><span id="framingStatus" role="status">전신을 찾고 있어요</span></div><div class="tracking-bar"><span class="tracking-icon" aria-hidden="true">◎</span><p id="trackingMessage" role="status">준비 자세를 확인하고 있어요.</p></div></div>
-          <div class="controls"><button id="pause" class="secondary">일시정지</button><button id="quiet" class="secondary" aria-pressed="false">자동 응원 끄기</button><button id="finish" class="text-button">운동 마치기 <span aria-hidden="true">↗</span></button></div>
-        </div><aside class="session-stats" aria-label="운동 기록">
-          <div class="count-card"><div class="metric-label"><span>이번 세트 완료</span><span class="metric-dot" aria-hidden="true"></span></div><div class="count-value"><strong id="count">0</strong><span id="repTarget">회</span></div><p id="totalCount" class="total-count"></p><div class="count-breakdown"><div><span>목표 깊이</span><b id="good">0</b></div><div><span>깊이 보완</span><b id="shallow">0</b></div><div><span>미인정</span><b id="invalid">0</b></div></div></div>
-          <div class="angle-card"><span class="metric-label" id="jointName">무릎 각도</span><strong id="angle">—</strong><progress id="depth" max="180" value="0" aria-label="관절 굽힘 정도"></progress><div class="range-labels"><span>펴짐 180°</span><span>굽힘 0°</span></div><p id="phase">준비 자세 확인 중</p><p id="lastEvent" class="last-event"></p></div>
+          <div class="camera-card"><div class="camera-toolbar"><span class="camera-state"><i aria-hidden="true"></i><span id="liveLabel">Live camera</span></span><div class="segmented" aria-label="Camera view"><button id="analysisView" class="selected" aria-pressed="true">Joint tracking</button><button id="liveView" aria-pressed="false">Original video</button></div></div><div class="camera-stage"><img id="preview" alt="Workout camera view"><div id="cameraPlaceholder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Connecting to the camera…</span></div><span id="fps"></span><span class="camera-corner top-left"></span><span class="camera-corner bottom-left"></span></div><div class="tracking-bar"><span class="tracking-icon" aria-hidden="true">◎</span><p id="trackingMessage" role="status">Checking your starting position…</p></div></div>
+          <div class="controls"><button id="pause" class="secondary">Pause</button><button id="quiet" class="secondary" aria-pressed="false">Mute encouragement</button><button id="finish" class="text-button">Finish workout <span aria-hidden="true">↗</span></button></div>
+        </div><aside class="session-stats" aria-label="Workout log">
+          <div class="count-card"><div class="metric-label"><span>Reps this set</span><span class="metric-dot" aria-hidden="true"></span></div><div class="count-value"><strong id="count">0</strong><span id="repTarget">reps</span></div><p id="totalCount" class="total-count"></p><div class="count-breakdown"><div><span>Target depth</span><b id="good">0</b></div><div><span>Shallow</span><b id="shallow">0</b></div><div><span>Not counted</span><b id="invalid">0</b></div></div></div>
+          <div class="angle-card"><span class="metric-label" id="jointName">Knee angle</span><strong id="angle">—</strong><progress id="depth" max="180" value="0" aria-label="Joint bend"></progress><div class="range-labels"><span>Straight 180°</span><span>Bent 0°</span></div><p id="phase">Checking starting position</p><p id="lastEvent" class="last-event"></p></div>
         </aside></div>
-        <details class="measurement-details"><summary><span>각도와 판정 기준</span><span class="details-hint">측정 방법 확인 <b aria-hidden="true">＋</b></span></summary><div class="details-body"><p id="rulesText"></p><div id="jointAngles" class="joint-angles"></div><p>자동 프레이밍은 전신 주변에 여백을 두고 최대 2배까지 화면을 확대합니다. 각도는 원본 영상에서 분석합니다. 카메라 시야 밖으로 잘린 몸은 복원할 수 없으므로 전신이 보이게 설치해 주세요.</p><p>화면의 각도는 2D 추정값입니다. 관절이 가려지면 판정을 잠시 멈춥니다. 설정된 각도는 개인에게 적절한 운동 깊이나 의학적 기준을 뜻하지 않으며, 통증이 있다면 운동을 중단해 주세요.</p></div></details>
+        <details class="measurement-details"><summary><span>Angles and rep criteria</span><span class="details-hint">How reps are measured <b aria-hidden="true">＋</b></span></summary><div class="details-body"><p id="rulesText"></p><div id="jointAngles" class="joint-angles"></div><p>Keep your whole body within the camera’s field of view.</p><p>Angles are 2D estimates. Counting pauses when joints are hidden. The thresholds are for rep counting and do not determine a medically appropriate depth for you. Stop if you feel pain.</p></div></details>
       </section>
       <section id="consultIntro" hidden aria-labelledby="consultTitle">
-        <div class="coach-welcome"><div class="coach-welcome-copy"><p class="eyebrow">AI 코치 상담</p><h1 id="consultTitle">오늘의 운동, 운동 관련 고민<br> 코치와 함께 얘기해요.</h1><p class="lead">내 운동 기록을 함께 살펴보고, 다음 운동을 준비해요.</p><button id="newChat" class="secondary">새 상담 시작</button></div><div class="coach-welcome-portrait"><img src="/static/assets/pt-coach.webp" alt="운동 선택 화면의 캐릭터가 트레이닝 기록판을 들고 안내하는 AI 코치" decoding="async"></div></div>
-        <div class="reply-options"><label for="replyMode">답변 방식</label> <select id="replyMode"><option value="careful">정확도 우선</option><option value="normal">일반 답변</option></select><span>정확도 우선은 복잡한 질문을 더 검토하며, 수 분 걸릴 수 있어요.</span></div>
-        <div class="suggestions"><button data-question="방금 운동 기록을 보고 잘한 점과 다음에 개선할 점을 알려줘."><span class="suggestion-topic">내 운동 피드백</span><span>방금 운동,<br> 어떻게 했어?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button><button data-question="오늘 운동 뒤에 하면 좋은 가벼운 정리 운동을 알려줘."><span class="suggestion-topic">운동 마무리</span><span>운동이 끝났어.<br> 어떻게 마무리할까?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button><button data-question="내 최근 운동 기록을 참고해서 다음 운동의 세트와 반복 횟수를 같이 정해줘. 정보가 부족하면 먼저 물어봐."><span class="suggestion-topic">다음 운동</span><span>다음 목표를<br> 같이 정해줘</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button></div>
+        <div class="coach-welcome"><div class="coach-welcome-copy"><p class="eyebrow">Ask the coach</p><h1 id="consultTitle">Talk to your coach about<br> today’s workout</h1><p class="lead">Review your workout history and plan your next session.</p><button id="newChat" class="secondary">Start a new chat</button></div><div class="coach-welcome-portrait"><img src="/static/assets/pt-coach.webp" alt="AI coach holding a training clipboard" decoding="async"></div></div>
+        <div class="reply-options"><label for="replyMode">Reply mode</label> <select id="replyMode"><option value="careful">Thorough</option><option value="normal">Standard</option></select><span>Thorough mode spends more time on complex questions and can take several minutes.</span></div>
+        <div class="suggestions"><button data-question="Review my last workout. What went well and what could I improve next time?"><span class="suggestion-topic">Workout feedback</span><span>How did I do<br> in my last workout?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button><button data-question="Suggest a gentle cooldown for the workout I just finished."><span class="suggestion-topic">Cool down</span><span>How should I<br> cool down?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button><button data-question="Use my recent workout records to help me choose sets and reps for my next session. Ask if you need more information."><span class="suggestion-topic">Next workout</span><span>Help me set<br> my next goal</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button></div>
       </section>
-      <section id="chatPanel" class="chat-panel" hidden aria-labelledby="chatTitle"><div class="chat-header"><div class="coach-identity"><span class="coach-avatar" aria-hidden="true"><img src="/static/assets/pt-coach.webp" alt="" decoding="async"></span><div><h2 id="chatTitle">운동 코치</h2><span id="chatSubtitle">움직임에 맞춘 피드백</span></div></div><span class="chat-status"><span class="dot online"></span>기기 내 대화</span></div><div id="messages" class="messages" role="log" aria-label="코치와 나눈 대화" aria-live="polite" aria-relevant="additions text"></div><div id="typing" class="typing" role="status" hidden><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>답변을 준비하고 있어요</div><form id="chatForm"><label class="sr-only" for="question">코치에게 질문하기</label><input id="question" maxlength="600" autocomplete="off" placeholder="코치에게 궁금한 점을 물어보세요."><button type="submit" class="send-button" id="send" aria-label="질문 보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><p id="chatNote" class="chat-note">중요한 정보는 출처를 함께 확인해 주세요. 실시간 웹 검색은 현재 연결되어 있지 않아요.</p></section>
+      <section id="chatPanel" class="chat-panel" hidden aria-labelledby="chatTitle"><div class="chat-header"><div class="coach-identity"><span class="coach-avatar" aria-hidden="true"><img src="/static/assets/pt-coach.webp" alt="" decoding="async"></span><div><h2 id="chatTitle">Workout Coach</h2><span id="chatSubtitle">Feedback on your movement</span></div></div><span class="chat-status"><span class="dot online"></span>On-device chat</span></div><div id="messages" class="messages" role="log" aria-label="Conversation with your coach" aria-live="polite" aria-relevant="additions text"></div><div id="typing" class="typing" role="status" hidden><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>Preparing a reply…</div><form id="chatForm"><label class="sr-only" for="question">Ask your coach a question</label><input id="question" maxlength="600" autocomplete="off" placeholder="Ask your coach a question…"><button type="submit" class="send-button" id="send" aria-label="Send question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><p id="chatNote" class="chat-note">Check the sources for important information. Live web search is unavailable.</p></section>
+      <div id="voiceControls" hidden lang="en">
+        <p id="voiceStatus" class="chat-note" role="status">Hold Space to speak into the Rubik Pi headset. Release Space to send.</p>
+      </div>
     </main>
-    <footer><span>나의 움직임에 집중하는 시간.</span><span>개인 운동 코치</span></footer>
+    <footer><span>Time to focus on your movement.</span><span>Personal workout coach</span></footer>
   </div>
 </div>
 <dialog id="avatarReplay" class="avatar-dialog" aria-labelledby="replayTitle">
-  <div class="replay-heading"><div><p class="eyebrow">운동 복기</p><h2 id="replayTitle">내 움직임을 다른 각도에서</h2></div><button id="closeReplay" class="secondary">닫기</button></div>
-  <p id="replayStatus" role="status">기록을 확인하고 있어요.</p><button id="buildReplay" class="primary" hidden>3D 복기 생성</button>
+  <div class="replay-heading"><div><p class="eyebrow">Workout replay</p><h2 id="replayTitle">See your movement from another angle</h2></div><button id="closeReplay" class="secondary">Close</button></div>
+  <label id="replaySetLabel" hidden>Workout set <select id="replaySet"></select></label>
+  <p id="replayStatus" role="status">Loading workout records…</p><button id="buildReplay" class="primary" hidden>Generate 3D replay</button>
   <div id="replayViewer" hidden>
-    <img id="replayImage" alt="운동 자세를 재현한 3D 아바타. 드래그해서 회전하고 휠로 확대할 수 있습니다." draggable="false">
-    <p class="goal-note">드래그해서 회전 · 아래로 끌면 위에서 보기 · 오른쪽으로 끌면 왼쪽 면 보기 · 휠로 확대</p>
+    <img id="replayImage" alt="3D avatar recreating your movement. Drag to rotate and scroll to zoom." draggable="false">
+    <p class="goal-note">Drag down to view from above, drag right to see your left side, or scroll to zoom.</p>
     <p id="replayFrameInfo" role="status"></p>
-    <details id="replaySources" hidden><summary>원본 영상과 비교</summary>
-      <p id="replaySourceHint" class="goal-note">일시정지한 자세와 가까운 시각의 좌우 원본입니다. 두 카메라의 촬영 순간은 조금 다릅니다.</p>
-      <label id="replayOverlayLabel" hidden><input id="replayOverlay" type="checkbox" checked> 왼쪽 영상에 복원 겹쳐 보기</label><p id="replayOverlayLegend" class="goal-note" hidden>청록색은 복원한 몸과 관절, 노란색은 영상 관측입니다. 왼쪽 영상에 맞춘 추정 투영이며 깊이 정확도를 보장하지 않습니다.</p>
-      <div class="replay-sources"><img id="replaySource0" alt="왼쪽 카메라 원본"><img id="replaySource1" alt="오른쪽 카메라 원본"></div>
+    <details id="replaySources" hidden><summary>Compare with original footage</summary>
+      <p id="replaySourceHint" class="goal-note">These left and right frames are closest to the paused pose. The cameras captured them at slightly different times.</p>
+      <label id="replayOverlayLabel" hidden><input id="replayOverlay" type="checkbox" checked> Overlay the reconstruction on the left image</label><p id="replayOverlayLegend" class="goal-note" hidden>Teal shows the reconstructed body and joints. Yellow shows observations from the footage. The overlay is projected onto the left image and cannot confirm depth accuracy.</p>
+      <div class="replay-sources"><img id="replaySource0" alt="Original left camera image"><img id="replaySource1" alt="Original right camera image"></div>
     </details>
-    <div class="replay-controls"><button id="replayPlay" class="primary">재생</button><label for="replaySpeed">속도 <select id="replaySpeed"><option value="1">1배</option><option value="0.5">0.5배</option><option value="0.25">0.25배</option></select></label><label for="replayRep">반복 선택 <select id="replayRep"><option value="">전체</option></select></label></div>
-    <label for="replayTimeline">운동 시간 <span id="replayTime"></span></label><input id="replayTimeline" type="range" min="0" max="0" value="0" step="1">
-    <div class="replay-controls"><button data-replay-yaw="0" class="secondary">촬영 시점</button><button data-replay-yaw="90" class="secondary">오른쪽</button><button data-replay-yaw="180" class="secondary">반대쪽</button><button data-replay-yaw="270" class="secondary">왼쪽</button></div>
-    <div class="replay-sliders"><label for="replayYaw">좌우 회전<input id="replayYaw" type="range" min="0" max="359" value="0"></label><label for="replayPitch">위아래 회전<input id="replayPitch" type="range" min="-60" max="60" value="10"></label><label for="replayZoom">확대<input id="replayZoom" type="range" min="0.5" max="2" step="0.1" value="1"></label></div>
+    <div class="replay-controls"><button id="replayPlay" class="primary">Play</button><label for="replaySpeed">Speed <select id="replaySpeed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select></label><label for="replayRep">Choose a rep <select id="replayRep"><option value="">All</option></select></label></div>
+    <label for="replayTimeline">Workout time <span id="replayTime"></span></label><input id="replayTimeline" type="range" min="0" max="0" value="0" step="1">
+    <div class="replay-controls"><button data-replay-yaw="0" class="secondary">Camera view</button><button data-replay-yaw="90" class="secondary">Right side</button><button data-replay-yaw="180" class="secondary">Opposite side</button><button data-replay-yaw="270" class="secondary">Left side</button></div>
+    <div class="replay-sliders"><label for="replayYaw">Horizontal rotation<input id="replayYaw" type="range" min="0" max="359" value="0"></label><label for="replayPitch">Vertical rotation<input id="replayPitch" type="range" min="-60" max="60" value="10"></label><label for="replayZoom">Zoom<input id="replayZoom" type="range" min="0.5" max="2" step="0.1" value="1"></label></div>
     <p id="replayNote" class="goal-note"></p>
   </div>
 </dialog>

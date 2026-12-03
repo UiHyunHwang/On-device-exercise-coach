@@ -45,7 +45,7 @@ class ReplayCapture:
         self.bytes=sum(f.tell() for f in self.files)
         self.files.append(index.open('a',buffering=1))
         total=sum(p.stat().st_size for p in folder.parent.glob('*/camera*.mjpg'))
-        if total>=20_000_000_000:self.error='영상 보관 한도에 도달했어요. 이전 영상을 정리하면 다시 저장할 수 있어요.'
+        if total>=20_000_000_000:self.error='The video storage limit has been reached. Free space by removing older footage to resume recording.'
 
     def capture_once(self):
         state=self.context();snapshot_at=time.monotonic()
@@ -57,14 +57,14 @@ class ReplayCapture:
             if self.sid!=state['session_id']:self._open(state['session_id'])
             if self.error:return
             if shutil.disk_usage(self.root).free<3_000_000_000:
-                self.error='저장 공간이 부족해 영상 저장을 멈췄어요. 관절 기록은 계속됩니다.';return
+                self.error='Video recording stopped because storage is low. Joint tracking continues.';return
             for side,camera in enumerate(self.cameras):
                 if camera is None:continue
                 for p in camera.samples():
                     key=(side,p['at'],p['sequence']);jpeg=p.get('jpeg')
                     if key in self.seen or not state.get('since',float('inf'))<=p['at']<=snapshot_at or not jpeg:continue
                     if self.bytes+len(jpeg)>self.max_bytes:
-                        self.error='이 운동의 영상 저장 한도에 도달했어요. 관절 기록은 계속됩니다.';return
+                        self.error='This workout reached its video storage limit. Joint tracking continues.';return
                     stream=self.files[side];offset=stream.tell();stream.write(jpeg)
                     entry=dict(camera=side,at=p['at'],t=round(p['at']-state['started_at'],4),
                                sequence=p['sequence'],source_sequence=p['source_sequence'],pts_ns=p['pts_ns'],
@@ -79,18 +79,19 @@ class ReplayCapture:
             try:self.capture_once()
             except Exception:
                 log.exception('Replay image archive failed')
-                with self.lock:self.error='영상 저장에 실패했어요. 관절 기록은 계속됩니다.';self.recording=False
+                with self.lock:self.error='Could not save the video. Joint tracking continues.';self.recording=False
             time.sleep(.06)
 
 
 class ImageArchive:
-    def __init__(self,root,sid):
+    def __init__(self,root,sid,*,set_number=None):
         self.folder=Path(root)/'data/replay_images'/identifier(sid);self.entries=[[],[]]
         path=self.folder/'index.jsonl'
         if path.exists():
             for line in path.read_text().splitlines():
                 try:r=json.loads(line)
                 except ValueError:continue
+                if set_number is not None and r.get('set',1)!=set_number:continue
                 if r.get('camera') in (0,1):self.entries[r['camera']].append(r)
         for entries in self.entries:entries.sort(key=lambda r:r['at'])
 

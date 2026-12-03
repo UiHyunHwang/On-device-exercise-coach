@@ -20,11 +20,11 @@ def quality_models(config):
 def pose(root,name,config):
     if name in config.get('cpu_pose_models',[]):
         from .precision import PrecisionPose
-        return PrecisionPose(root,threads=3)
+        return PrecisionPose(root,threads=4)
     if config['vision'] in ('npu','hybrid'):
         from .npu import NPUPose
         context=config.get('pose_models',{}).get(name)
-        if not context:raise ValueError('현재 보드에서 지원하지 않는 분석 설정입니다.')
+        if not context:raise ValueError('This board does not support the selected tracking mode.')
         return NPUPose(root,context)
     from .vision import Pose
     return Pose(Path(root)/f'models/{name}/end2end.onnx',refine=name=='rtmpose_m',threads=3)

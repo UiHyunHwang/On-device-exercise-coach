@@ -5,6 +5,7 @@ import os
 import resource
 import time
 from pathlib import Path
+from .avatar import replay_folder, replay_set
 import cv2
 import numpy as np
 from .avatar import atomic_json, identifier, load_pose_rows
@@ -52,7 +53,7 @@ def camera_setup(calibration, size):
     width, height = size
     if calibration:
         if list(size) != calibration['image_size']:
-            raise ValueError('촬영 크기와 카메라 보정값이 달라요.')
+            raise ValueError('The recorded frame size does not match the camera calibration.')
         k, d = np.asarray(calibration['K0'], float), np.asarray(calibration['D0'], float)
         focal = float((k[0, 0]+k[1, 1])/2)
     else:
@@ -60,6 +61,8 @@ def camera_setup(calibration, size):
         k, d = np.array([[focal, 0, width/2], [0, focal, height/2], [0, 0, 1.]]), np.zeros(5)
     virtual = np.array([[focal, 0, width/2], [0, focal, height/2], [0, 0, 1.]])
     maps = cv2.initUndistortRectifyMap(k, d, None, virtual, (width, height), cv2.CV_32FC1)
+    # Convert once, using the same interpolation table as the float-map path.
+    maps = cv2.convertMaps(*maps, cv2.CV_16SC2)
     return k, d, focal, maps
 
 
@@ -120,7 +123,7 @@ def mesh_sequence(root, body, params, trans, shape, scale, profile, contact, k, 
                 projected[i]=project_vertices(camera_v,k,d) if accelerated else cv2.projectPoints(
                     camera_v,np.zeros(3),np.zeros(3),k,d)[0].reshape(-1,2)
             if start% (batch*4)==0:
-                status(round(84+10*end/len(params)),'체형과 발 접지를 반영하고 있어요.')
+                status(round(84+10*end/len(params)),'Applying body measurements and foot contact corrections…')
     finally:
         if accelerator:accelerator.close()
     if contact:
@@ -169,12 +172,12 @@ def contact_metadata(metadata, contact, profile):
         feet_depth = bool(contact.get('stereo_feet_used'))
         metadata['stereo_feet_used'] = feet_depth
         metadata['stereo_depth_scope'] = 'stationary_feet' if feet_depth else 'floor_only' if floor_depth else 'none'
-        metadata['note'] = '영상에서 몸과 손의 자세를 추정한 복기입니다. '+('스테레오 관측으로 멈춰 있는 발의 위치와 방향을 보정했습니다. ' if feet_depth else
-            '스테레오 발 관측은 바닥 높이 추정에 사용했습니다. ' if floor_depth else '')+'가려진 관절과 손가락은 실제 동작과 다를 수 있습니다.'
-        metadata['style_note'] = ('이번 운동의 스테레오 바닥 점군으로 지면을 추정했습니다.' if background else
-            '측정한 바닥을 사용합니다.' if floor['measured'] else
-            '과거 바닥과 이번 운동의 발 관측으로 바닥을 추정했습니다.' if floor['mode'] == 'historical_prior_refined' else
-            '이번 운동의 발 위치로 바닥을 추정했습니다.')+' 발이 멈춘 구간에 접지 보정을 적용했습니다. 체형은 표시용으로 조금 슬림하게 조정했습니다.'
+        metadata['note'] = 'This replay estimates body and hand poses from the footage. '+('Stereo observations refine the position and direction of stationary feet. ' if feet_depth else
+            'Stereo foot observations were used to estimate floor height. ' if floor_depth else '')+'Hidden joints and fingers may differ from their actual positions.'
+        metadata['style_note'] = ('The floor was estimated from stereo floor points in this workout.' if background else
+            'The replay uses the measured floor.' if floor['measured'] else
+            'The floor was estimated from an earlier floor reference and foot observations from this workout.' if floor['mode'] == 'historical_prior_refined' else
+            'The floor was estimated from foot positions in this workout.')+' Foot contact was adjusted while the feet were stationary. The displayed body shape was slightly slimmed.'
     return metadata
 
 
@@ -186,8 +189,8 @@ def stereo_metadata(metadata, stereo):
             stereo_depth_scope='observed_body_and_stationary_feet' if metadata.get('stereo_feet_used') else 'observed_body',
             stereo_summary=dict(direct_source_frames=stereo['fit_frames'],
                 direct_joint_constraints=stereo['depth_observations'], hands_measured=False))
-        metadata['note'] = ('양쪽 영상과 신뢰할 수 있는 몸 관절의 스테레오 깊이로 자세를 보정했습니다. '
-            '손은 두 영상의 특징점을 사용하며, 가려진 관절과 손가락은 실제 동작과 다를 수 있습니다.')
+        metadata['note'] = ('The pose was refined using both views and reliable stereo depth observations of body joints. '
+            'Hands are fitted to features in both views. Hidden joints and fingers may differ from their actual positions.')
     else:
         metadata['stereo_body_used'] = False
     return metadata
@@ -195,7 +198,7 @@ def stereo_metadata(metadata, stereo):
 
 def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, speed_profile='balanced'):
     root = Path(root).resolve()
-    output = Path(output_override) if output_override is not None else root/'data/avatars'/sid
+    output = Path(output_override) if output_override is not None else replay_folder(root, sid)
     output.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
     fast_observations = speed_profile in ('balanced','observations')
@@ -207,16 +210,16 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
     if hasattr(os, 'sched_getaffinity') and {4, 5, 6, 7} <= os.sched_getaffinity(0):
         os.sched_setaffinity(0, {4, 5, 6, 7})
     cv2.setNumThreads(1 if optimized else 2)
-    status(1, '보드에서 영상과 새 복기 모델을 준비하고 있어요.')
-    from .replay_memory import wait_for_room
-    memory = wait_for_room()
+    status(1, 'Preparing the footage and replay model on the board…')
+    archive = ImageArchive(root, sid, set_number=replay_set())
+    entries = archive.entries[0]
+    if not entries:
+        raise ValueError(f'No original footage was saved for set {replay_set()}.')
+    from .replay_memory import required_mib, wait_for_room
+    memory = wait_for_room(required_mib(entries))
     from .instanthmr_runtime import BoardModel
     from .npu import NPUDetector
     rows = load_pose_rows(root, sid)
-    archive = ImageArchive(root, sid)
-    entries = archive.entries[0]
-    if not entries:
-        raise ValueError('이 운동에는 저장된 원본 영상이 없어요. 새 운동을 촬영해 주세요.')
     cal, cid = calibration_for_session(root, sid, rows)
     size = entries[0]['size']
     k, d, focal, maps = camera_setup(cal, size)
@@ -226,9 +229,9 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
     profile = json.loads(profile_path.read_text()) if profile_path.exists() else {'height_cm': 170}
     height = float(profile.get('height_cm', 170))/100
     if not 1 <= height <= 2.2:
-        raise ValueError('등록된 키를 확인해 주세요.')
+        raise ValueError('Check the saved height.')
     from .instanthmr_geometry import ensure_stereo_observations
-    status(3, '저장된 양쪽 영상의 관절과 깊이를 준비하고 있어요.')
+    status(3, 'Preparing joint and depth data from both recorded views…')
     observation_stage = ensure_stereo_observations(root, sid, cal, cid, archive,
         force=fresh_inputs,fast=fast_observations)
     initialization_started = time.monotonic()
@@ -251,22 +254,25 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
         for index,entry,prediction in iterator(archive,selected_entries,maps,detector,model,focal,size,stats):
             values = {name: prediction[name][0] for name in ('mhr_params', 'shape_params', 'cam_trans')}
             if not all(np.isfinite(value).all() for value in values.values()):
-                raise ValueError('모델이 유효하지 않은 자세를 반환했어요.')
+                raise ValueError('The model returned an invalid pose.')
             records.append(dict(t=entry['t'], set=entry['set'], epoch=entry['epoch'],
                 sequence=entry['sequence'], at=entry['at'], archive_index=entry['source_index'],
                 sample_index=index,source_group=entry['source_group'],**values))
             if index % 20 == 0:
-                status(round(5+60*(index+1)/len(selected_entries)), f'새 모델로 자세를 복원하고 있어요. {index+1}/{len(selected_entries)}장')
+                status(round(5+60*(index+1)/len(selected_entries)), f'Reconstructing poses with the new model: {index+1}/{len(selected_entries)} frames')
         if len(records) < 2:
-            raise ValueError('한 사람의 연속된 운동 영상이 부족해요.')
+            raise ValueError('Too little continuous footage of a single person.')
         stages['image_inference'] = time.monotonic()-mark
         model.release_image_network()
+        detector.close()
+        detector = None
+        del maps
         if optimized and hasattr(os,'sched_setaffinity'):
             os.sched_setaffinity(0,{4,5,6,7})
         detector_calls,skipped=stats['detector_calls'],stats['skipped']
         data = {name: np.array([record[name] for record in records]) for name in records[0]}
         np.savez(output/'inference.npz',**data)
-        status(68, '체형을 고정하고 움직임을 연결하고 있어요.')
+        status(68, 'Fitting a consistent body shape and linking movements…')
         mark = time.monotonic()
         times, params, shape, trans, near, groups = resample(data)
         neutral = params[:1].copy()
@@ -276,12 +282,12 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
         from .instanthmr_geometry import refine_motion
         summary = json.loads((root/'data/sessions'/f'{sid}.json').read_text())
         enabled = summary.get('counter', {}).get('rules', {}).get('exercise') == 'squat'
-        status(70, '바닥과 두 영상의 깊이로 자세를 보정하고 있어요.')
+        status(70, 'Refining the pose against the floor and depth from both views…')
         params, camera_trans, contact, stereo = refine_motion(root, sid, params, trans*scale, shape, scale,
             times, groups, data['set'][near], rows, cal, cid, enabled, float(neutral_v[0, :, 1].max()),output,fast_fit)
         stages['contact_fit'] = contact['processing_seconds'] if contact else 0.
         stages['stereo_body_fit'] = stereo.get('processing_seconds', 0.)
-        status(83, '이번 영상의 바닥과 발 접촉을 확인하고 있어요.')
+        status(83, 'Checking the floor and foot contact in this recording…')
         from .instanthmr_geometry import refine_ground_motion
         params, camera_trans, contact, ground = refine_ground_motion(root,sid,params,camera_trans,shape,scale,
             times,groups,data['set'][near],rows,cal,cid,contact,float(neutral_v[0,:,1].max()),output,
@@ -304,9 +310,9 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
         reliable = supported.sum(1) >= 6
         stages['temporal_mesh_projection'] = time.monotonic()-mark
         if not all(np.isfinite(x).all() for x in (vertices, projected, joints, params)):
-            raise ValueError('복기 결과에 유효하지 않은 좌표가 있어요.')
+            raise ValueError('The replay contains invalid coordinates.')
         summary = json.loads((root/'data/sessions'/f'{sid}.json').read_text())
-        status(95, '완성된 복기를 저장하고 있어요.')
+        status(95, 'Saving the finished replay…')
         mark = time.monotonic()
         filename = f'replay-instanthmr-v{VERSION}.npz'
         temporary = output/f'replay-instanthmr-v{VERSION}.tmp.npz'
@@ -318,10 +324,10 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
             presentation_rotation=basis, presentation_offset=offset)
         temporary.replace(output/filename)
         stages['save'] = time.monotonic()-mark
-        metadata = dict(state='ready', message='새 모델로 운동 복기를 완성했어요.', backend=BACKEND,
+        metadata = dict(state='ready', message='The new model has finished generating your replay.', backend=BACKEND,
             backend_version=VERSION, model='InstantHMR medium + MHR', inference_device='Rubik Pi',
             pc_inference_used=False, frames=len(times), times=times.tolist(), sets=data['set'][near].tolist(),
-            segments=groups, reliable=reliable.tolist(), events=summary.get('events', []), source_session=sid,
+            segments=groups, reliable=reliable.tolist(), events=[event for event in summary.get('events', []) if event.get('set', 1) == replay_set()], source_session=sid,
             source_frames=len(records), skipped_source_frames=skipped, display_fps=25, replay_file=filename,
             stereo_depth_used=False, stereo_summary=dict(direct_source_frames=0, direct_joint_constraints=0,
                 hands_measured=False), ground_supported=[False]*len(times), floor_id=None, calibration_id=cid,
@@ -329,8 +335,8 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
             profile=dict(height_cm=profile.get('height_cm', 170), personalized=False),
             visual_tracking=dict(archive_frames=[len(x) for x in archive.entries]),
             provider='QNN HTP v68 backbone + ORT CPU selective INT8 head + '+model.body.mesh_backend, detector_calls=detector_calls,
-            note='영상에서 몸과 손의 자세를 추정한 복기입니다. 스테레오 깊이 보정은 적용하지 않았습니다. 가려진 관절과 손가락은 실제 동작과 다를 수 있습니다.',
-            style_note='등록한 키를 적용하고 체형은 영상에서 추정했습니다. 바닥 높이와 방향도 추정값입니다.',
+            note='The replay estimates body and hand poses from the footage without stereo depth correction. Hidden joints and fingers may differ from their actual positions.',
+            style_note='The avatar uses your saved height and a body shape estimated from the footage. Floor height and orientation are also estimates.',
             stage_seconds=stages, processing_seconds=round(time.monotonic()-started, 2),
             max_process_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
         metadata = contact_metadata(metadata, contact, profile)
@@ -352,7 +358,8 @@ def run(root, sid, output_override=None, optimized=True, fresh_inputs=False, spe
         print(json.dumps(dict(processing_seconds=metadata['processing_seconds'], stages=stages,
             frames=len(times), source_frames=len(records), reliable_frames=int(reliable.sum()))), flush=True)
     finally:
-        detector.close()
+        if detector is not None:
+            detector.close()
         if model is not None:
             model.close()
 

@@ -2,7 +2,7 @@
 const images = [0, 1].map(i => document.getElementById(`camera${i}`));
 const previews = images.map(image => new MJPEGPreview(image));
 const testPreviews=[0,1].map(i=>new MJPEGPreview(document.getElementById(`testCamera${i}`),status=>{
-  document.getElementById(`testCameraStatus${i}`).textContent=status==='live'?'실시간':status==='connecting'?'연결 중':'대기';
+  document.getElementById(`testCameraStatus${i}`).textContent=status==='live'?'Live':status==='connecting'?'Connecting':'Waiting';
 }));
 let largeVisible=false,miniVisible=false;
 const visibilityObserver=new IntersectionObserver(entries=>{
@@ -34,21 +34,21 @@ async function update() {
       calibrationApplied = !!state.calibration?.enabled;
       const timing=state.calibration?.timing;
       document.getElementById('stereoApplied').textContent = calibrationApplied
-        ? `렌즈 보정 적용 · ${timing?.ready ? '시각 보정 준비됨' : '연속 영상 확인 중'}${Number.isFinite(timing?.raw_delta_ms) ? ` · 원본 시각 차이 ${Math.abs(timing.raw_delta_ms).toFixed(1)}ms` : ''}`
-        : '저장된 보정값을 적용하기 전이에요.';
+        ? `Lens calibration applied · ${timing?.ready ? 'Timing correction ready' : 'Checking consecutive frames'}${Number.isFinite(timing?.raw_delta_ms) ? ` · Raw time difference: ${Math.abs(timing.raw_delta_ms).toFixed(1)}ms` : ''}`
+        : 'Saved calibration has not been applied yet.';
       displayLines();
       showQuality(state.calibration || {});
       for (let i = 0; i < 2; i++) {
         const camera = state.cameras.find(item => item.id === i);
         document.getElementById(`cameraStatus${i}`).textContent = camera?.live
-          ? `실시간 · ${camera.fps ?? '—'} fps` : '연결 확인 중';
+          ? `Live · ${camera.fps ?? '—'} fps` : 'Checking connection';
         if(miniVisible && camera?.live)testPreviews[i].start(`/api/stereo/${i}/stream.mjpg`);
         else testPreviews[i].stop();
         if(!largeVisible){previews[i].stop();continue;}
         const prefix = calibrationApplied && displaySelect.value === 'rectified' ? '/api/stereo/rectified' : '/api/stereo';
         if (displaySelect.value === 'diagnostic') {
           previews[i].stop();
-          document.getElementById(`cameraStatus${i}`).textContent = state.calibration?.observation_fresh ? '최근 분석에 사용한 프레임' : '새 관절 관측 대기';
+          document.getElementById(`cameraStatus${i}`).textContent = state.calibration?.observation_fresh ? 'Latest frame used for analysis' : 'Waiting for new joint observations';
           if (state.calibration?.observation_fresh) {
             images[i].hidden=false;
             images[i].src=`/api/stereo/diagnostic/${i}.jpg?t=${Date.now()}`;
@@ -58,15 +58,15 @@ async function update() {
       }
       const live = state.cameras.filter(camera => camera.live).length;
       document.getElementById('stereoStatus').textContent = live === 2
-        ? '두 카메라가 촬영 중입니다. 1280 × 720'
-        : '카메라 연결을 확인하고 있습니다.';
+        ? 'Both cameras are recording at 1280 × 720.'
+        : 'Checking camera connections…';
     } catch {
       stopStreams();
       showQuality({});
       calibrationApplied=false;displayLines();
-      document.getElementById('stereoApplied').textContent='보드 연결 대기';
-      [0,1].forEach(i=>{document.getElementById(`cameraStatus${i}`).textContent='연결 확인 중';});
-      document.getElementById('stereoStatus').textContent = '보드 연결을 확인하고 있습니다. 자동으로 다시 연결합니다.';
+      document.getElementById('stereoApplied').textContent='Waiting for the board';
+      [0,1].forEach(i=>{document.getElementById(`cameraStatus${i}`).textContent='Checking connection';});
+      document.getElementById('stereoStatus').textContent = 'Checking the board connection. Reconnecting automatically.';
     }
   }
   setTimeout(update, 1500);
@@ -79,16 +79,16 @@ function showQuality(state) {
   const container=document.getElementById('qualityRegions');container.replaceChildren();
   const fresh=state.observation_fresh;
   document.getElementById('qualityMessage').textContent=fresh
-    ? `깊이에 사용한 관절 ${state.valid_landmarks}/23개 · 좌표 갱신 ${state.observed_hz ?? 0}회/초 (영상 추적 포함) · 신경망 분석 ${state.network_hz ?? 0}회/초`
-    : '운동 중 새 관절 관측을 기다려요. 양쪽 영상에서 얼굴과 양발이 보여야 해요.';
-  if (fresh) for (const [key,label] of [['head','머리'],['body','몸'],['left_foot','왼발'],['right_foot','오른발']]) {
+    ? `Joints used for depth: ${state.valid_landmarks}/23 · Position updates: ${state.observed_hz ?? 0}/s (including video tracking) · Neural network analysis: ${state.network_hz ?? 0}/s`
+    : 'Waiting for new joint observations during a workout. Keep your face and both feet visible in both views.';
+  if (fresh) for (const [key,label] of [['head','Head'],['body','Body'],['left_foot','Left foot'],['right_foot','Right foot']]) {
     const region=state.regions?.[key];if (!region) continue;
     const item=document.createElement('span');item.textContent=`${label} ${region.valid}/${region.total}`;container.append(item);
   }
-  const names={low_confidence:'검출 불확실',tracking:'좌우 대응·이동 추적 불확실',vertical:'수직 위치 불일치',depth_or_body:'깊이·신체 길이 기준 초과'};
+  const names={low_confidence:'Low detection confidence',tracking:'Uncertain stereo match or motion tracking',vertical:'Vertical mismatch',depth_or_body:'Depth or limb length outside range'};
   document.getElementById('qualityReasons').textContent=fresh
-    ? Object.entries(state.rejected || {}).map(([name,count])=>`${names[name] || name} ${count}개`).join(' · ')
-    : '프레임 준비 비율과 관절 관측률은 서로 다른 값이며, 깊이 정확도를 보장하는 수치는 아니에요.';
+    ? Object.entries(state.rejected || {}).map(([name,count])=>`${names[name] || name} ${count}`).join(' · ')
+    : 'Frame availability and joint observation rate measure different things. Neither verifies depth accuracy.';
 }
 
 const startButton = document.getElementById('captureStart');
@@ -97,16 +97,16 @@ const newButton = document.getElementById('captureNew');
 let commandPending = false;
 let commandError = '';
 function showCalibration(state) {
-  document.getElementById('captureCount').textContent = `${state.count} / ${state.total}쌍`;
+  document.getElementById('captureCount').textContent = `${state.count} / ${state.total} pairs`;
   document.getElementById('captureInstruction').textContent = state.phase === 'solving'
-    ? '촬영 완료. 판을 내려놓아도 돼요.' : state.instruction;
+    ? 'Capture complete. You can put the board down.' : state.instruction;
   document.getElementById('captureMessage').textContent = commandError || state.message;
   document.getElementById('holdProgress').value = state.hold;
   state.detected.forEach((found, i) => {
-    document.getElementById(`detection${i}`).textContent = `카메라 ${i} · ${state.phase === 'capturing' ? (found ? '48개 검출' : '판 확인 중') : '대기'}`;
+    document.getElementById(`detection${i}`).textContent = `Camera ${i} · ${state.phase === 'capturing' ? (found ? '48 corners detected' : 'Looking for the board') : 'Waiting'}`;
   });
   startButton.disabled = commandPending || !['idle', 'paused'].includes(state.phase);
-  startButton.textContent = state.phase === 'paused' ? '촬영 계속하기' : '자동 촬영 시작';
+  startButton.textContent = state.phase === 'paused' ? 'Resume capture' : 'Start auto capture';
   pauseButton.disabled = commandPending || state.phase !== 'capturing';
   newButton.hidden = !['paused', 'complete', 'review', 'error'].includes(state.phase);
   newButton.disabled = commandPending;
@@ -115,12 +115,12 @@ function showCalibration(state) {
   if (state.result) {
     const m = state.result.metrics;
     const failed = Object.entries(state.result.checks).filter(([, ok]) => !ok).map(([name]) => ({
-      intrinsics:'렌즈 보정 오차', stereo:'양쪽 영상 보정 오차', heldout_vertical:'검증 영상 수직 정렬',
-      heldout_projection:'검증 영상 위치 오차', tilt_diversity:'기울기 다양성', distance_diversity:'거리 다양성',
-      baseline_plausible:'카메라 간격', finite:'계산값 유효성'
+      intrinsics:'Lens calibration error', stereo:'Stereo calibration error', heldout_vertical:'Vertical alignment on validation frames',
+      heldout_projection:'Position error on validation frames', tilt_diversity:'Range of tilt angles', distance_diversity:'Range of distances',
+      baseline_plausible:'Camera spacing', finite:'Numeric validity'
     }[name]));
-    result.textContent = `영상 오차 검사: ${state.result.quality_passed ? '통과' : '재검토 필요'}\n검증 영상 수직 오차(P95): ${m.heldout_vertical_p95_px.toFixed(2)}px\n추정 카메라 간격: ${(m.estimated_baseline_m * 1000).toFixed(1)}mm\n${failed.length ? `확인할 항목: ${failed.join(', ')}\n` : ''}실제 거리 확인과 시간 동기 검증은 아직 완료되지 않았어요.`;
-    document.getElementById('captureInstruction').textContent = '촬영과 계산이 끝났어요. 결과를 확인해 주세요.';
+    result.textContent = `Image error check: ${state.result.quality_passed ? 'Passed' : 'Review required'}\nVertical error on validation frames (95th percentile): ${m.heldout_vertical_p95_px.toFixed(2)} px\nEstimated camera spacing: ${(m.estimated_baseline_m * 1000).toFixed(1)}mm\n${failed.length ? `Check: ${failed.join(', ')}\n` : ''}Physical distances and camera synchronization still need verification.`;
+    document.getElementById('captureInstruction').textContent = 'Capture and calibration complete. Review the results.';
   }
 }
 async function pollCalibration() {
@@ -128,13 +128,13 @@ async function pollCalibration() {
   try {
     if (!commandPending) {
       const response = await fetch('/api/stereo/calibration', {cache: 'no-store'});
-      if (!response.ok) throw new Error('보정 안내에 연결할 수 없어요.');
+      if (!response.ok) throw new Error('Could not connect to the calibration service.');
       const state = await response.json();
       if (!commandPending) showCalibration(state);
     }
   } catch {
     startButton.disabled = true;
-    document.getElementById('captureMessage').textContent = '보정 안내 연결을 확인하고 있어요. 판을 잠시 그대로 유지해 주세요.';
+    document.getElementById('captureMessage').textContent = 'Reconnecting to the calibration service. Hold the board still.';
   }
   setTimeout(pollCalibration, 500);
 }
@@ -147,7 +147,7 @@ async function calibrationCommand(action) {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action})
     });
     const state = await response.json();
-    if (!response.ok) throw new Error(state.error || '요청을 처리하지 못했어요.');
+    if (!response.ok) throw new Error(state.error || 'Could not complete the request.');
     commandPending = false;
     showCalibration(state);
   } catch (error) {
@@ -170,18 +170,18 @@ function floorButtons() {
 }
 function showFloor(state) {
   floorPhase=state.phase;floorButtons();
-  document.getElementById('floorCount').textContent=`${state.count} / ${state.total}회`;
+  document.getElementById('floorCount').textContent=`${state.count} / ${state.total} samples`;
   document.getElementById('floorMessage').textContent=floorError || state.message;
   const m=state.result?.metrics;
   document.getElementById('floorResult').textContent=m
-    ? `저장된 바닥 기준 · 추정 카메라 높이 ${m.camera_height_m.toFixed(2)}m · 영상 위치 오차 ${m.reprojection_p95_px.toFixed(2)}px`
-    : '바닥 기준을 저장하기 전에는 기존 추정 바닥으로 복기해요.';
+    ? `Saved floor reference · Estimated camera height: ${m.camera_height_m.toFixed(2)} m · Reprojection error: ${m.reprojection_p95_px.toFixed(2)}px`
+    : 'Replays use the estimated floor until you save a floor reference.';
 }
 async function floorCommand(action) {
   floorPending=true;floorError='';floorButtons();
   try {
     const response=await fetch('/api/stereo/floor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,confirmed_floor:floorConfirmed.checked})});
-    const result=await response.json();if (!response.ok) throw Error(result.error || '바닥 측정 요청을 확인해 주세요.');
+    const result=await response.json();if (!response.ok) throw Error(result.error || 'Could not complete the floor measurement request.');
     showFloor(result);
   } catch (error) {floorError=error.message;document.getElementById('floorMessage').textContent=floorError;}
   finally {floorPending=false;floorButtons();}
@@ -194,7 +194,7 @@ async function pollFloor() {
       if (!response.ok) throw Error('Unavailable');
       const state=await response.json();if (!floorPending) showFloor(state);
     }
-  } catch {document.getElementById('floorMessage').textContent='보드 연결을 기다리고 있어요. 연결 후 바닥 측정을 시작해 주세요.';floorStart.disabled=true;}
+  } catch {document.getElementById('floorMessage').textContent='Waiting for the board. Start the floor measurement after it connects.';floorStart.disabled=true;}
   setTimeout(pollFloor,1000);
 }
 floorConfirmed.addEventListener('change',floorButtons);
@@ -214,9 +214,9 @@ function showTest(state) {
   const busy=['countdown','recording','analyzing'].includes(state.phase);
   document.getElementById('testBoard').disabled=busy;document.getElementById('testMotion').disabled=busy;document.getElementById('testCancel').disabled=!busy;
   document.getElementById('testMessage').textContent=state.message;
-  document.getElementById('testProgress').textContent=`${state.phase==='recording'?`촬영 남은 시간 ${state.remaining}초 · `:''}저장 프레임 ${(state.counts||[0,0]).join(' / ')}`;
+  document.getElementById('testProgress').textContent=`${state.phase==='recording'?`Recording time left: ${state.remaining} s · `:''}Saved frames: ${(state.counts||[0,0]).join(' / ')}`;
   const files=document.getElementById('testFiles');files.replaceChildren();
-  if(state.phase==='complete')for(const [filename,label] of [['camera0.avi','왼쪽 영상'],['camera1.avi','오른쪽 영상'],['result.json','검사 결과'],['timestamps.jsonl','촬영 시각'],['observations.json','관절·보정 검사']]) {
+  if(state.phase==='complete')for(const [filename,label] of [['camera0.avi','Left video'],['camera1.avi','Right video'],['result.json','Test results'],['timestamps.jsonl','Capture timestamps'],['observations.json','Joint and calibration checks']]) {
     const link=document.createElement('a');link.href=`/api/stereo/test/${state.id}/${filename}`;link.textContent=label;files.append(link);
   }
 }

@@ -17,7 +17,8 @@ services:
     volumes:
       - ./models:/home/ubuntu/exercise_agent/models:ro
       - ./state/runtime:/home/ubuntu/exercise_agent/runtime:ro
-    command: ["runtime/llama-b12651/llama-server", "-m", "models/Qwen3.5-4B-Q5_K_M.gguf", "--host", "127.0.0.1", "--port", "8081", "-c", "4096", "-t", "4", "-tb", "4", "-np", "1", "-ngl", "0", "--jinja", "--reasoning", "off", "--cors-origins", "localhost", "--poll", "0", "--n-predict", "320", "--sleep-idle-seconds", "15"]
+    # Keep chat prefixes available between turns, within replay's 35-second memory wait.
+    command: ["runtime/llama-b12651/llama-server", "-m", "models/Qwen3.5-2B-Q5_K_M.gguf", "--host", "127.0.0.1", "--port", "8081", "-c", "4096", "-t", "2", "-tb", "2", "-np", "1", "-ngl", "0", "--jinja", "--reasoning", "off", "--cors-origins", "localhost", "--poll", "0", "--n-predict", "320", "--sleep-idle-seconds", "25"]
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3)"]
       interval: 20s
@@ -34,7 +35,8 @@ services:
       - ./state/runtime:/home/ubuntu/exercise_agent/runtime
       - ./state/data:/home/ubuntu/exercise_agent/data
       - ./state/logs:/home/ubuntu/exercise_agent/logs
-      - ./payload/exercise_agent/movement.py:/home/ubuntu/exercise_agent/exercise_agent/movement.py:ro
+      - ./payload/exercise_agent:/home/ubuntu/exercise_agent/exercise_agent:ro
+      - ./payload/web:/home/ubuntu/exercise_agent/web:ro
       - ./hardware/lib:/host-gpu:ro
       - ./hardware/10_adreno.json:/usr/share/glvnd/egl_vendor.d/10_adreno.json:ro
       - ./hardware/OpenCL/vendors:/etc/OpenCL/vendors:ro

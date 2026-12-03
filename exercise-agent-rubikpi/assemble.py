@@ -22,9 +22,9 @@ def copy(relative, target):
 for name in ['exercise_agent', 'web', 'vendor', '.venv', '.avatar-venv',
              'requirements.txt', 'THIRD_PARTY.md']:
     copy(name, HERE/'payload'/name)
-for name in ['Qwen3.5-4B-Q5_K_M.gguf', 'rtmpose_l', 'rtmpose_m',
+for name in ['Qwen3.5-2B-Q5_K_M.gguf', 'rtmpose_l', 'rtmpose_m',
              'rtmpose_x', 'yolox_tiny', 'rtmw_wholebody', 'humanseg',
-             'instanthmr', 'motionbert', 'mhr/assets', 'npu/detector_w8a8.bin', 'manifest.json']:
+             'instanthmr', 'motionbert', 'mhr/assets', 'npu/detector_w8a8.bin', 'npu/pose_hrnet_w8a16.bin', 'manifest.json']:
     copy('models/'+name, HERE/'models'/name)
 for name in ['accelerators.json', 'assistant.json', 'avatar_backend.json',
              'stereo_calibration.json', 'libnpu_qnn.so', 'qnn/lib', 'qnn/dsp', 'llama-b12651']:

@@ -32,7 +32,7 @@ class NPUSession:
         self.lib.npu_run.argtypes=[C.c_void_p,fp,C.c_size_t,C.POINTER(fp),C.POINTER(C.c_size_t),C.c_size_t]
         self.lib.npu_run.restype=C.c_int
         self.handle=self.lib.npu_create(str(root/'models/npu'/context).encode(),str(runtime/'lib').encode())
-        if not self.handle:raise RuntimeError('NPU 모델 초기화 실패: '+self.lib.npu_error().decode())
+        if not self.handle:raise RuntimeError('Could not initialize the NPU model: '+self.lib.npu_error().decode())
         try:
             self.input_shape=self.shape(-1);self.outputs=[];self.names=[]
             for i in range(self.lib.npu_output_count(self.handle)):
@@ -43,12 +43,12 @@ class NPUSession:
         return tuple(self.lib.npu_dim(self.handle,i,j) for j in range(self.lib.npu_dim(self.handle,i,-1)))
     def run(self,tensor):
         x=np.ascontiguousarray(tensor,dtype=np.float32)
-        if x.shape!=self.input_shape:raise ValueError(f'NPU 입력 크기 불일치: {x.shape}, {self.input_shape}')
+        if x.shape!=self.input_shape:raise ValueError(f'NPU input size mismatch: {x.shape}, {self.input_shape}')
         with self.lock:
-            if not self.handle:raise RuntimeError('NPU 세션이 닫혔습니다.')
+            if not self.handle:raise RuntimeError('The NPU session is closed.')
             fp=C.POINTER(C.c_float);ptrs=(fp*len(self.outputs))(*(a.ctypes.data_as(fp) for a in self.outputs));sizes=(C.c_size_t*len(self.outputs))(*(a.size for a in self.outputs))
             if self.lib.npu_run(self.handle,x.ctypes.data_as(fp),x.size,ptrs,sizes,len(self.outputs)):
-                raise RuntimeError('NPU 추론 실패: '+self.lib.npu_error().decode())
+                raise RuntimeError('NPU inference failed: '+self.lib.npu_error().decode())
             return [a.copy() for a in self.outputs]
     def close(self):
         with self.lock:
@@ -76,7 +76,7 @@ class NPUPose(Pose):
     def __init__(self,root,context='pose_l_w8a8.bin'):
         self.npu=NPUSession(root,context);self.kind='rtmpose';self.refine=False;self.flip=False;self.name='input'
         n,h,w,c=self.npu.input_shape
-        if n!=1 or c!=3:raise ValueError('NPU pose 입력 계약 불일치')
+        if n!=1 or c!=3:raise ValueError('Unexpected input format for the NPU pose model.')
         self.size=(w,h);self.session=self
         if 'hrnet' in context:self.kind='hrnet';self.refine=True
     def run(self,unused,feed):

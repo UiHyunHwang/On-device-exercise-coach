@@ -1,0 +1,1 @@
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="qcs6490-rubikpi3-snd-card Headset", GROUP="audio", MODE="0660"

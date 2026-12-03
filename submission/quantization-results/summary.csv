@@ -1,0 +1,57 @@
+﻿모델/경로,정밀도/방식,표본,중앙 지연 ms,측정 지표,값,모델 MiB,최대 RSS MiB,조건
+whisper,float,영어 WAV 7개 × 2,2324.196,WER (%),3.604,141.11,248.914,
+whisper,quant,영어 WAV 7개 × 2,1853.114,WER (%),3.604,56.954,164.641,
+zipformer-20m,float,영어 WAV 7개 × 2,346.09,WER (%),21.622,87.665,222.246,
+zipformer-20m,quant,영어 WAV 7개 × 2,239.255,WER (%),21.622,41.622,134.32,
+zipformer-en,float,영어 WAV 7개 × 2,742.082,WER (%),5.405,251.543,422.574,
+zipformer-en,quant,영어 WAV 7개 × 2,557.868,WER (%),4.505,67.624,193.977,
+x-asr-160ms,float,영어 WAV 7개 × 2,2162.784,WER (%),1.802,586.436,915.59,
+x-asr-160ms,quant,영어 WAV 7개 × 2,1163.83,WER (%),1.802,161.332,340.109,
+x-asr-480ms,float,영어 WAV 7개 × 2,1311.491,WER (%),1.802,586.436,909.855,
+x-asr-480ms,quant,영어 WAV 7개 × 2,609.52,WER (%),1.802,161.332,339.938,
+x-asr-960ms,float,영어 WAV 7개 × 2,936.461,WER (%),3.604,586.435,923.336,
+x-asr-960ms,quant,영어 WAV 7개 × 2,439.409,WER (%),3.604,161.33,340.297,
+x-asr-1920ms,float,영어 WAV 7개 × 2,606.431,WER (%),8.108,586.427,896.285,
+x-asr-1920ms,quant,영어 WAV 7개 × 2,306.89,WER (%),8.108,161.318,349.445,
+Whisper 상주 서버,base ctx=0,영어 WAV 4개 × 2,5410.2,WER (%),5.882,,,
+Whisper 상주 서버,base ctx=256,영어 WAV 4개 × 2,971.45,WER (%),5.882,,,
+Whisper 상주 서버,base-q5 ctx=0,영어 WAV 4개 × 2,3703.75,WER (%),5.882,,,
+Whisper 상주 서버,base-q5 ctx=256,영어 WAV 4개 × 2,714.7,WER (%),5.882,,,
+InstantHMR 헤드,혼합 FP16/FP32 CPU,사람 크롭 13개,80.322,기준 대비 3D 관절 이동 (mm),0,53.455,229.309,
+InstantHMR 헤드,선택적 INT8 CPU,사람 크롭 13개,36.853,기준 대비 3D 관절 이동 (mm),6.066,23.404,123.293,
+InstantHMR 이미지→헤드 출력,원본 전체 CPU,사람 크롭 13개,223.246,기준 대비 3D 관절 이동 (mm),0,79.322,,공통 MHR body 실행 시간 제외
+InstantHMR 이미지→헤드 출력,W8A16 HTP + 원본 헤드 CPU,사람 크롭 13개,98.119,기준 대비 3D 관절 이동 (mm),12.049,71.256,,공통 MHR body 실행 시간 제외
+InstantHMR 이미지→헤드 출력,W8A16 HTP + INT8 헤드 CPU,사람 크롭 13개,55.642,기준 대비 3D 관절 이동 (mm),14.816,41.205,,공통 MHR body 실행 시간 제외
+YOLOX-Tiny,FP32 CPU,COCO8-pose 8장,327.786,검출 F1 (%),75.676,19.343,,"IoU ≥ 0.5, TP 14, FP 2, FN 7"
+YOLOX-Tiny,동적 U8 CPU,COCO8-pose 8장,226.711,검출 F1 (%),72.727,4.987,,"IoU ≥ 0.5, TP 12, FP 0, FN 9"
+YOLOX-Tiny,W8A8 HTP,COCO8-pose 8장,13.358,검출 F1 (%),80.0,5.279,,"IoU ≥ 0.5, TP 14, FP 0, FN 7"
+rtmpose_m,FP32 CPU,COCO8 train+val 21명,254.181,PCK@0.1 (%),91.827,51.814,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_m,동적 U8 CPU,COCO8 train+val 21명,142.284,PCK@0.1 (%),4.327,13.057,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_m,FP32 CPU,COCO8 val 14명,213.476,PCK@0.1 (%),87.931,51.814,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmpose_m,보정 INT8 CPU,COCO8 val 14명,58.099,PCK@0.1 (%),37.931,15.146,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmpose_l,FP32 CPU,COCO8 train+val 21명,417.999,PCK@0.1 (%),92.788,105.474,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_l,동적 U8 CPU,COCO8 train+val 21명,262.384,PCK@0.1 (%),0.0,26.514,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_l,FP32 CPU,COCO8 val 14명,323.874,PCK@0.1 (%),88.793,105.474,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmpose_l,보정 INT8 CPU,COCO8 val 14명,99.925,PCK@0.1 (%),42.241,28.713,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmpose_x,FP32 CPU,COCO8 train+val 21명,1297.87,PCK@0.1 (%),94.712,188.504,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_x,동적 U8 CPU,COCO8 train+val 21명,694.536,PCK@0.1 (%),1.923,47.32,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmpose_x,FP32 CPU,COCO8 val 14명,1107.088,PCK@0.1 (%),92.241,188.504,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmpose_x,보정 INT8 CPU,COCO8 val 14명,343.669,PCK@0.1 (%),80.172,50.026,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmw_wholebody,FP32 CPU,COCO8 train+val 21명,460.941,PCK@0.1 (%),87.981,123.002,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmw_wholebody,동적 U8 CPU,COCO8 train+val 21명,247.608,PCK@0.1 (%),30.288,30.931,,"정답 표시 관절 208개, 상자 긴 변 기준"
+rtmw_wholebody,FP32 CPU,COCO8 val 14명,480.885,PCK@0.1 (%),82.759,123.002,,"정답 표시 관절 116개, 상자 긴 변 기준"
+rtmw_wholebody,보정 INT8 CPU,COCO8 val 14명,180.834,PCK@0.1 (%),71.552,33.21,,"정답 표시 관절 116개, 상자 긴 변 기준"
+hrnet,공개 FP32 CPU,COCO8 train+val 21명,956.747,PCK@0.1 (%),93.269,111.013,,"정답 표시 관절 208개, 상자 긴 변 기준"
+hrnet,배포 W8A16 HTP,COCO8 train+val 21명,20.978,PCK@0.1 (%),92.788,27.817,,"정답 표시 관절 208개, 상자 긴 변 기준"
+HumanSeg,FP32 CPU,COCO8 8장,41.43,FP32 마스크와 IoU (%),100,5.878,,두 버전 모두 ORT CPU
+HumanSeg,동적 U8 CPU,COCO8 8장,32.599,FP32 마스크와 IoU (%),98.552,1.568,,두 버전 모두 ORT CPU
+MotionBERT Lite,FP32,32프레임 구간 3개,603.085,원본 대비 RMSE/RMS (%),0,61.13,,
+MotionBERT Lite,동적 INT8,32프레임 구간 3개,903.11,원본 대비 RMSE/RMS (%),1.274,15.794,,
+Piper Ryan,FP32,코칭 문장 3개,381.745,재전사 WER (%),12.5,60.224,,"Whisper 원본 재전사, noise scales 0"
+Piper Ryan,동적 U8,코칭 문장 3개,225.776,재전사 WER (%),12.5,17.859,,"Whisper 원본 재전사, noise scales 0"
+Qwen3.5-2B,Qwen3.5-2B-BF16.gguf,96토큰 입력·16토큰 생성,186163.854,생성 tok/s,0.333,3600.797,3846.504,"입력 0.68 tok/s, 정답 5/5, 속도 1회"
+Qwen3.5-2B,Qwen3.5-2B-Q5_K_M.gguf,96토큰 입력·16토큰 생성,5969.346,생성 tok/s,6.372,1368.75,3002.691,"입력 26.55 tok/s, 정답 5/5, 속도 3회"
+YOLOX-Tiny COCO 참조,공개 COCO FP32 CPU,COCO8-pose 8장,442.398,검출 F1 (%),80.0,19.283,,"TP 14, FP 0, FN 7, 코어 2–4"
+YOLOX-Tiny COCO 참조,배포 W8A8 HTP,COCO8-pose 8장,12.811,검출 F1 (%),80.0,5.279,,"TP 14, FP 0, FN 7, 코어 2–4"
+MHR 로컬 메시,FP32 저장,24프레임,,정점 저장 오차 (mm),0,,,프레임당 221268 바이트
+MHR 로컬 메시,FP16 저장,24프레임,,정점 저장 오차 (mm),0.188,,,프레임당 110634 바이트

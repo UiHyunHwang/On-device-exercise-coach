@@ -52,7 +52,7 @@ class ReplayDetails:
                 from .replay_tracking import track_replay
                 self.tracked+=track_replay(self.root,self.stereo,sid,packet,pair,stereo,record,self.context,wholebody)
             except Exception:
-                error='얼굴·발·깊이 기록이 지연되었어요. 기본 관절 기록은 유지됩니다.'
+                error='Face, foot and depth recording is delayed. Basic joint tracking continues.'
                 log.exception('Background replay detail failed')
             finally:
                 with self.condition:

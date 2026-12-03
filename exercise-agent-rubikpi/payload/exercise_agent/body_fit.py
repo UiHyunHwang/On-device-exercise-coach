@@ -11,8 +11,8 @@ def fit_body(model,profile,iterations=100):
     captures=profile.get('captures',{});front=captures.get('front',{});side=captures.get('side',{})
     info={'version':2,'personalized':False,'method':'neutral','warnings':[]}
     if any(c.get('version')!=2 or c.get('sample_count',0)<8 for c in [front,side]):
-        info['warnings']=['새 정면·측면 측정을 완료하면 체형을 반영합니다.'];return zero,identity,info
-    if not all(np.isfinite(c.get('width_ratios',[])).all() and len(c.get('width_ratios',[]))==4 and c.get('height_px',0)>0 for c in [front,side]):raise ValueError('체형 측정 데이터가 올바르지 않습니다.')
+        info['warnings']=['Capture new front and side views to personalize body shape.'];return zero,identity,info
+    if not all(np.isfinite(c.get('width_ratios',[])).all() and len(c.get('width_ratios',[]))==4 and c.get('height_px',0)>0 for c in [front,side]):raise ValueError('Invalid body measurements.')
     names=model.character_torch.skeleton.joint_names;pair_ids=[[names.index(a),names.index(b)] for a,b in RIG_PAIRS]
     with torch.no_grad():v0,j0=model(identity,zero,None)
     stature0=(v0[:,:,1].max()-v0[:,:,1].min()).item()
@@ -30,7 +30,7 @@ def fit_body(model,profile,iterations=100):
     rings=[]
     for f in [.35,.55,.8,1.0]:
         y=shoulder*(1-f)+hip*f;mask=body & ((v0[0,:,1]-y).abs()<3.5)
-        if mask.sum()<8:raise RuntimeError('MHR 몸통 측정 단면이 부족합니다.')
+        if mask.sum()<8:raise RuntimeError('Too few torso cross sections for the MHR model.')
         rings.append(mask)
     def features(vertices,joints):
         stature=vertices[0,:,1].max()-vertices[0,:,1].min()
@@ -43,7 +43,7 @@ def fit_body(model,profile,iterations=100):
     # Surface COCO hips/shoulders do not exactly coincide with MHR skeleton pivots.
     bone_weight[:2]*=.2
     target=torch.tensor(front['width_ratios']+side['width_ratios'],dtype=torch.float32)
-    if torch.any(target<.05) or torch.any(target>.34):raise ValueError('체형 너비 측정 범위를 벗어났습니다. 다시 측정해 주세요.')
+    if torch.any(target<.05) or torch.any(target>.34):raise ValueError('Body width is outside the measurement range. Take another measurement.')
     coeff=torch.zeros(1,45,requires_grad=True);scales=torch.zeros(1,len(SCALE_IDS),requires_grad=True)
     opt=torch.optim.Adam([coeff,scales],lr=.035)
     before=features(v0,j0)[0];initial=float(torch.mean(torch.abs(before-target)/target))
@@ -59,8 +59,8 @@ def fit_body(model,profile,iterations=100):
     info.update(method='front_side_silhouette_and_joints',initial_width_error=initial,width_error=residual,at_bound=bound,
                 measured_width_ratios=target.tolist(),fitted_width_ratios=widths.tolist(),scale_parameters=scales.detach()[0].tolist())
     if not np.isfinite(residual) or residual>.18 or residual>initial+.005:
-        info['warnings']=['체형 측정과 모델 차이가 커 기본 비율을 사용합니다. 몸에 붙는 옷으로 다시 측정해 주세요.']
+        info['warnings']=['The measurements differ substantially from the model, so the avatar uses default proportions. Try again in fitted clothing.']
         return zero,torch.zeros(1,45),info
     info['personalized']=True
-    if bound:info['warnings'].append('일부 체형 보정이 제한 범위에 도달했습니다. 비율을 더 늘리지 않았습니다.')
+    if bound:info['warnings'].append('Some shape adjustments reached their limits. Those proportions were capped.')
     return params,identity,info

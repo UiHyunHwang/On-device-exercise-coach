@@ -1,0 +1,137 @@
+{
+  "files": [
+    "encoder.int8.onnx",
+    "decoder.onnx",
+    "joiner.int8.onnx"
+  ],
+  "bytes": 169169147,
+  "peak_rss_kib": 348272,
+  "rows": [
+    {
+      "repeat": 0,
+      "sample": "mic",
+      "ms": 920.3284440009156,
+      "reference": "I'm fine thank you and you",
+      "actual": "I'm fine, thank you and you",
+      "errors": 0,
+      "words": 6
+    },
+    {
+      "repeat": 0,
+      "sample": "quick",
+      "ms": 1186.3172899993515,
+      "reference": "The quick brown fox jumps over the lazy dog",
+      "actual": "The quick brown fox jumps over the lazy dog",
+      "errors": 0,
+      "words": 9
+    },
+    {
+      "repeat": 0,
+      "sample": "kitchen",
+      "ms": 1056.9780429996172,
+      "reference": "Please turn on the kitchen light at seven thirty",
+      "actual": "Please turn on the kitchen light at seven thirty",
+      "errors": 0,
+      "words": 9
+    },
+    {
+      "repeat": 0,
+      "sample": "rubik",
+      "ms": 1141.341877000741,
+      "reference": "Rubik Pi is ready for an English speech recognition test",
+      "actual": "Rubik pi is ready for an english speech recognition test",
+      "errors": 0,
+      "words": 10
+    },
+    {
+      "repeat": 0,
+      "sample": "0.wav",
+      "ms": 1707.339222999508,
+      "reference": "AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS",
+      "actual": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels",
+      "errors": 0,
+      "words": 18
+    },
+    {
+      "repeat": 0,
+      "sample": "1.wav",
+      "ms": 4105.173568001192,
+      "reference": "GOD AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONOURED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "actual": "God as a direct consequence of the sin which man thus punished had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals and to be finally a blessed soul in heaven",
+      "errors": 1,
+      "words": 48
+    },
+    {
+      "repeat": 0,
+      "sample": "8k.wav",
+      "ms": 1289.047350999681,
+      "reference": "YET THESE THOUGHTS AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "actual": "Yet these thoughts affected Hester Prin less with hope than apprehension.",
+      "errors": 1,
+      "words": 11
+    },
+    {
+      "repeat": 1,
+      "sample": "mic",
+      "ms": 720.8547390000604,
+      "reference": "I'm fine thank you and you",
+      "actual": "I'm fine, thank you and you",
+      "errors": 0,
+      "words": 6
+    },
+    {
+      "repeat": 1,
+      "sample": "quick",
+      "ms": 950.2633470001456,
+      "reference": "The quick brown fox jumps over the lazy dog",
+      "actual": "The quick brown fox jumps over the lazy dog",
+      "errors": 0,
+      "words": 9
+    },
+    {
+      "repeat": 1,
+      "sample": "kitchen",
+      "ms": 948.1344939995324,
+      "reference": "Please turn on the kitchen light at seven thirty",
+      "actual": "Please turn on the kitchen light at seven thirty",
+      "errors": 0,
+      "words": 9
+    },
+    {
+      "repeat": 1,
+      "sample": "rubik",
+      "ms": 1140.4419410009723,
+      "reference": "Rubik Pi is ready for an English speech recognition test",
+      "actual": "Rubik pi is ready for an english speech recognition test",
+      "errors": 0,
+      "words": 10
+    },
+    {
+      "repeat": 1,
+      "sample": "0.wav",
+      "ms": 1706.2444870007312,
+      "reference": "AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS",
+      "actual": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels",
+      "errors": 0,
+      "words": 18
+    },
+    {
+      "repeat": 1,
+      "sample": "1.wav",
+      "ms": 4135.50151399977,
+      "reference": "GOD AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONOURED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "actual": "God as a direct consequence of the sin which man thus punished had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals and to be finally a blessed soul in heaven",
+      "errors": 1,
+      "words": 48
+    },
+    {
+      "repeat": 1,
+      "sample": "8k.wav",
+      "ms": 1303.9994360005949,
+      "reference": "YET THESE THOUGHTS AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "actual": "Yet these thoughts affected Hester Prin less with hope than apprehension.",
+      "errors": 1,
+      "words": 11
+    }
+  ]
+}

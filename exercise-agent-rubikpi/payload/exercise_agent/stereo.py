@@ -66,10 +66,10 @@ class StereoGeometry:
         right,status,_=cv2.calcOpticalFlowPyrLK(images[0],images[1],initial,guess,
             winSize=(21,21),maxLevel=2,flags=cv2.OPTFLOW_USE_INITIAL_FLOW,
             criteria=(cv2.TERM_CRITERIA_COUNT|cv2.TERM_CRITERIA_EPS,30,.01))
-        if right is None:raise ValueError('양쪽 영상에서 일치하는 관절을 찾지 못했어요.')
+        if right is None:raise ValueError('Could not match joints between the two views.')
         backward,reverse,_=cv2.calcOpticalFlowPyrLK(images[1],images[0],right,initial.copy(),
             winSize=(21,21),maxLevel=2,flags=cv2.OPTFLOW_USE_INITIAL_FLOW)
-        if backward is None:raise ValueError('좌우 관절 대응을 검증하지 못했어요.')
+        if backward is None:raise ValueError('Could not verify the joint matches between views.')
         right=right.reshape(-1,2);backward=backward.reshape(-1,2)
         match=status.ravel().astype(bool)&reverse.ravel().astype(bool)
         match &= np.linalg.norm(backward-rect[0],axis=1)<1
@@ -142,7 +142,7 @@ class StereoReplay:
     def status(self):
         with self.lock:
             result=dict(enabled=self.geometry is not None,calibration_id=self.geometry.identifier if self.geometry else None,
-                        message=self.error or ('스테레오 보정 적용 · 새 운동부터 깊이를 기록해요.' if self.geometry else '스테레오 보정이 적용되지 않았어요.'),
+                        message=self.error or ('Stereo calibration applied. Depth will be recorded for new workouts.' if self.geometry else 'Stereo calibration has not been applied.'),
                         hardware_sync_verified=False,physical_distance_verified=False)
             result.update(self.latest)
         if self.right:result['right_camera']=self.right.status()
@@ -173,16 +173,16 @@ class StereoReplay:
     def capture(self, packet, wholebody, detector, model, pair=None,observed=None,source='network'):
         if self.geometry is None:return None
         try:
-            if packet is None or packet.get('pts_ns') is None:raise ValueError('촬영 시각을 확인할 수 없어 기본 추정으로 기록해요.')
+            if packet is None or packet.get('pts_ns') is None:raise ValueError('Capture times are unavailable. Recording the default pose estimate.')
             if isinstance(pair,tuple):pair={'mode':'direct','other':pair[1]}
             if pair is None:pair=self.prepare(packet)
             other=pair['other'] if pair else None
-            if other is None:raise ValueError('시각 보정에 필요한 연속 영상이 부족해 기본 추정만 기록해요.')
+            if other is None:raise ValueError('Too few consecutive frames for timing correction. Recording the default estimate.')
             if observed is None:
                 boxes=detector(other['frame'])
                 from .stereo_person import select_right
                 selected,selection=select_right(self.geometry,wholebody,boxes)
-                if selected is None:raise ValueError('오른쪽에서 같은 사람을 유일하게 찾지 못했어요: '+selection['reason'])
+                if selected is None:raise ValueError('Could not uniquely match the person in the right view: '+selection['reason'])
                 observation,ms=model.observation(other['frame'],selected[:4])
             else:observation=observed
             delta=(other['pts_ns']-packet['pts_ns'])/1e6
@@ -213,7 +213,7 @@ class StereoReplay:
                                  observed_hz=round(max(0,len(stamps)-1)/span,1),
                                  network_hz=round(len({r[1] for r in recent if r[2]=='network'})/span,1),
                                  source=source,
-                                 message=f'좌우 깊이 관측 {count}/23개 · '+('이동 추적으로 시각 보정 · ' if pair['mode']=='interpolated' else '')+'부족한 관절은 기본 추정으로 보완해요.',
+                                 message=f'Stereo depth coverage: {count}/23 joints · '+('Timing corrected using motion tracking · ' if pair['mode']=='interpolated' else '')+'Missing joints use the default estimate.',
                                  updated_at=time.monotonic())
             return result
         except Exception as exc:
@@ -223,7 +223,7 @@ class StereoReplay:
     def diagnostic_image(self,camera):
         with self.lock:sample=self.diagnostic
         if sample is None or time.monotonic()-sample[0]['at']>3:
-            raise ValueError('운동 중 새 관절 관측을 기다리고 있어요.')
+            raise ValueError('Waiting for new joint observations during the workout…')
         packet=sample[camera];row=sample[2];canvas=self.geometry.rectify(packet['frame'],camera)
         points=self.geometry.rectify_points(row[f'points{camera}'],camera)
         for j,p in enumerate(points):
@@ -236,10 +236,10 @@ class StereoReplay:
         return cv2.imencode('.jpg',canvas,[cv2.IMWRITE_JPEG_QUALITY,85])[1].tobytes()
 
     def rectified(self, camera):
-        if self.geometry is None:raise ValueError('검증된 보정값이 없습니다.')
+        if self.geometry is None:raise ValueError('No verified calibration is available.')
         source=self.camera if camera==0 else self.right
         packet=source.packet()
-        if packet is None or time.monotonic()-packet['at']>1:raise ValueError('최신 카메라 영상을 기다리고 있어요.')
+        if packet is None or time.monotonic()-packet['at']>1:raise ValueError('Waiting for a fresh camera frame…')
         token=packet['sequence']
         with self.lock:
             cached=self.rectified_cache.get(camera)

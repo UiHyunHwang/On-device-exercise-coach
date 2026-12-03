@@ -1,0 +1,13 @@
+[Unit]
+Description=One English voice coach turn
+
+[Service]
+WorkingDirectory=%h/final_project
+ExecStart=/usr/bin/taskset -c 6-7 /usr/bin/python3 -m stt_and_tts.exercise_voice
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=180s
+Nice=8
+UMask=0077
+NoNewPrivileges=yes

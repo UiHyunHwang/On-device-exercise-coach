@@ -1,0 +1,10 @@
+[Unit]
+Description=On-demand English voice coach socket
+Wants=exercise-agent-consult-prefill.service
+
+[Socket]
+ListenStream=%h/final_project/exercise-agent-rubikpi/state/runtime/voice.sock
+SocketMode=0600
+RemoveOnStop=yes
+Accept=yes
+MaxConnections=1

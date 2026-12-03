@@ -9,7 +9,7 @@ import numpy as np
 def serial_predictions(archive,entries,maps,detector,model,focal,size,stats):
     box,detected,key=None,-1e9,None
     for index,entry in enumerate(entries):
-        if entry['size']!=size:raise ValueError('운동 중 영상 크기가 바뀌었어요.')
+        if entry['size']!=size:raise ValueError('The video frame size changed during the workout.')
         image=cv2.remap(archive.image(entry),*maps,cv2.INTER_LINEAR)
         current=(entry['set'],entry['epoch'])
         if box is None or key!=current or entry['t']-detected>=.25:
@@ -32,7 +32,7 @@ def predictions(archive, entries, maps, detector, model, focal, size, stats):
             box,detected,key=None,-1e9,None
             for index,entry in enumerate(entries):
                 if stop.is_set():break
-                if entry['size']!=size:raise ValueError('운동 중 영상 크기가 바뀌었어요.')
+                if entry['size']!=size:raise ValueError('The video frame size changed during the workout.')
                 image=cv2.remap(archive.image(entry),*maps,cv2.INTER_LINEAR)
                 current=(entry['set'],entry['epoch'])
                 if box is None or key!=current or entry['t']-detected>=.25:

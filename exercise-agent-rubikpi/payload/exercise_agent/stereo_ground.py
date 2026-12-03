@@ -3,6 +3,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from .avatar import replay_folder, replay_set
 
 import cv2
 import numpy as np
@@ -102,12 +103,12 @@ def estimate(root, sid, calibration, cid, prior, output, samples=9):
     root, output = Path(root), Path(output)
     output.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
-    archive = ImageArchive(root, sid)
+    archive = ImageArchive(root, sid, set_number=replay_set())
     pairs = [(l, r) for l, r in paired_samples(archive.entries, .5)
         if r is not None and abs(l['pts_ns']-r['pts_ns']) <= 10_000_000]
     if len(pairs) < samples:
         raise ValueError('Insufficient synchronized floor views')
-    obs_path = root/'data/avatars'/sid/'board-observations.npz'
+    obs_path = replay_folder(root, sid)/'board-observations.npz'
     obs = dict(np.load(obs_path)) if obs_path.exists() else None
     selected = np.linspace(0, len(pairs)-1, samples).round().astype(int)
     clouds, rows, grids = [], [], []
@@ -186,12 +187,12 @@ def estimate(root, sid, calibration, cid, prior, output, samples=9):
 def saved_floor(root, sid, cid):
     """Only reuse a plane with the same archive and calibration."""
     root = Path(root)
-    path = root/'data/avatars'/sid/'background-floor.json'
+    path = replay_folder(root, sid)/'background-floor.json'
     index = root/'data/replay_images'/sid/'index.jsonl'
     try:
         floor = json.loads(path.read_text())
         n = np.array(floor['normal'])
-        if (not floor.get('quality_passed') or floor.get('mode') != 'stereo_background_plane'
+        if (floor.get('source_set') != replay_set() or not floor.get('quality_passed') or floor.get('mode') != 'stereo_background_plane'
                 or floor.get('calibration_id') != cid or floor.get('source_session') != sid
                 or n.shape != (3,) or not np.isfinite(n).all() or abs(np.linalg.norm(n)-1) > 1e-5
                 or not .2 < float(floor['offset_m']) < 2.5):
@@ -222,6 +223,7 @@ def resolve_floor(root, sid, calibration, cid, prior, output, reuse=True):
             return None, dict(used=False, reason='floor_quality_rejected', metrics=floor['metrics'],
                               seconds=time.monotonic()-started)
         index = Path(root)/'data/replay_images'/sid/'index.jsonl'
+        floor['source_set'] = replay_set()
         floor['archive_sha256'] = hashlib.sha256(index.read_bytes()).hexdigest()
         atomic_json(Path(output)/'background-floor.json', floor)
         return floor, dict(used=True, reused=False, seconds=time.monotonic()-started)

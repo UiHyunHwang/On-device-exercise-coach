@@ -1,0 +1,68 @@
+{
+  "bytes": [
+    63149198,
+    18726940
+  ],
+  "rows": [
+    {
+      "variant": 0,
+      "text": "Keep your feet flat.",
+      "wav": "piper-0-0.wav",
+      "ms": 339.5296109993069,
+      "audio_seconds": 0.9636281179138322,
+      "asr": "Keep your feet flat.",
+      "errors": 0,
+      "words": 4
+    },
+    {
+      "variant": 0,
+      "text": "You completed eight repetitions.",
+      "wav": "piper-0-1.wav",
+      "ms": 381.7454220006766,
+      "audio_seconds": 1.555736961451247,
+      "asr": "You completed 8 repetitions.",
+      "errors": 1,
+      "words": 4
+    },
+    {
+      "variant": 0,
+      "text": "Rest for thirty seconds before your next set.",
+      "wav": "piper-0-2.wav",
+      "ms": 498.9603989997704,
+      "audio_seconds": 1.8575963718820863,
+      "asr": "Rest for 30 seconds before your next set.",
+      "errors": 1,
+      "words": 8
+    },
+    {
+      "variant": 1,
+      "text": "Keep your feet flat.",
+      "wav": "piper-1-0.wav",
+      "ms": 135.6510330006131,
+      "audio_seconds": 0.9171882086167801,
+      "asr": "Keep your feet flat.",
+      "errors": 0,
+      "words": 4
+    },
+    {
+      "variant": 1,
+      "text": "You completed eight repetitions.",
+      "wav": "piper-1-1.wav",
+      "ms": 225.77620599986403,
+      "audio_seconds": 1.5209070294784581,
+      "asr": "You completed 8 repetitions.",
+      "errors": 1,
+      "words": 4
+    },
+    {
+      "variant": 1,
+      "text": "Rest for thirty seconds before your next set.",
+      "wav": "piper-1-2.wav",
+      "ms": 282.9231079995225,
+      "audio_seconds": 1.822766439909297,
+      "asr": "Rest for 30 seconds before your next set.",
+      "errors": 1,
+      "words": 8
+    }
+  ]
+}

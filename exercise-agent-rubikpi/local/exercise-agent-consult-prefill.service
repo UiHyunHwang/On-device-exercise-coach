@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare the local spoken coach prompt while consultation is idle
+BindsTo=exercise-agent-voice.socket
+After=exercise-agent-voice.socket
+
+[Service]
+WorkingDirectory=%h/final_project/exercise-agent-rubikpi/payload
+ExecStart=/usr/bin/python3 -B -m exercise_agent.consult_prefill
+Restart=on-failure
+RestartSec=3
+Nice=10
+NoNewPrivileges=yes

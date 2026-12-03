@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import signal
 import sys
 import threading
@@ -29,7 +30,9 @@ def log(message):
 
 
 class Camera:
-    def __init__(self, stereo=False):
+    IDLE_SECONDS = 15
+
+    def __init__(self, stereo=False, standby=False):
         if stereo:
             settings = Path('/var/cache/camera/camxoverridesettings.txt').read_text()
             values = dict(line.strip().split('=', 1) for line in settings.splitlines()
@@ -42,7 +45,9 @@ class Camera:
                          for i in range(2 if stereo else 1)}
         self.error = None
         self.running = True
-        self.start_pipeline()
+        self.standby_enabled = standby
+        self.capture_until = 0 if standby else float('inf')
+        self.pipeline = None
         self.worker = threading.Thread(target=self.capture, daemon=True)
         self.worker.start()
 
@@ -63,52 +68,78 @@ class Camera:
             self.pipeline.set_state(Gst.State.NULL)
             raise RuntimeError("Camera could not start. Check cam-server.service.")
 
-    def recover(self, reason):
+    def stop_pipeline(self):
+        pipeline = self.pipeline
+        if pipeline is None:
+            return
         with self.condition:
-            self.error = reason
+            self.pipeline = None
+            self.sinks = {}
+            for channel in self.channels.values():
+                channel.update(frame=None, captured_at=0, pts=None)
+                channel['times'].clear()
             self.condition.notify_all()
-        log(f'Camera recovery: {reason}')
-        self.pipeline.set_state(Gst.State.NULL)
-        self.pipeline.get_state(3 * Gst.SECOND)
-        time.sleep(1)
-        self.start_pipeline()
+        try:
+            pipeline.set_state(Gst.State.NULL)
+            pipeline.get_state(3 * Gst.SECOND)
+        except Exception as error:
+            log(f'Camera teardown failed: {error}')
 
     def capture(self):
-        last_sample = {i: time.monotonic() for i in self.channels}
-        while self.running:
-            try:
-                bus = self.pipeline.get_bus()
-                message = bus.timed_pop_filtered(0, Gst.MessageType.ERROR | Gst.MessageType.EOS)
-                if message:
-                    raise RuntimeError(str(message.parse_error()[0]) if message.type == Gst.MessageType.ERROR else 'Camera stopped.')
-                for i, sink in self.sinks.items():
-                    sample = sink.emit("try-pull-sample", 40 * Gst.MSECOND)
-                    if sample:
-                        buffer = sample.get_buffer()
-                        frame = buffer.extract_dup(0, buffer.get_size())
-                        last_sample[i] = time.monotonic()
-                        with self.condition:
-                            channel = self.channels[i]
-                            channel['frame'] = frame
-                            channel['captured_at'] = last_sample[i]
-                            channel['sequence'] += 1
-                            channel['pts'] = None if buffer.pts == Gst.CLOCK_TIME_NONE else int(buffer.pts)
-                            channel['times'].append(last_sample[i])
-                            if all(c['frame'] is not None for c in self.channels.values()):
-                                self.error = None
-                            self.condition.notify_all()
-                    elif time.monotonic() - last_sample[i] > 5:
-                        raise RuntimeError(f'No fresh camera {i} frames for 5 seconds.')
-            except Exception as error:
+        try:
+            while self.running:
+                if time.monotonic() >= self.capture_until:
+                    self.stop_pipeline()
+                    with self.condition:
+                        self.error = None
+                        self.condition.wait_for(lambda: not self.running or time.monotonic() < self.capture_until)
+                    continue
                 try:
-                    self.recover(str(error))
-                except Exception as recovery_error:
-                    log(f'Camera recovery failed: {recovery_error}')
-                    time.sleep(2)
-                last_sample = {i: time.monotonic() for i in self.channels}
+                    if self.pipeline is None:
+                        self.start_pipeline()
+                        last_sample = {i: time.monotonic() for i in self.channels}
+                    self.capture_frames(last_sample)
+                except Exception as error:
+                    with self.condition:
+                        self.error = str(error)
+                        self.condition.notify_all()
+                    log(f'Camera recovery: {error}')
+                    self.stop_pipeline()
+                    with self.condition:
+                        self.condition.wait_for(lambda: not self.running, timeout=1)
+        finally:
+            self.stop_pipeline()
+
+    def capture_frames(self, last_sample):
+        bus = self.pipeline.get_bus()
+        message = bus.timed_pop_filtered(0, Gst.MessageType.ERROR | Gst.MessageType.EOS)
+        if message:
+            raise RuntimeError(str(message.parse_error()[0]) if message.type == Gst.MessageType.ERROR else 'Camera stopped.')
+        for i, sink in self.sinks.items():
+            sample = sink.emit("try-pull-sample", 40 * Gst.MSECOND)
+            if sample:
+                buffer = sample.get_buffer()
+                frame = buffer.extract_dup(0, buffer.get_size())
+                last_sample[i] = time.monotonic()
+                with self.condition:
+                    channel = self.channels[i]
+                    channel['frame'] = frame
+                    channel['captured_at'] = last_sample[i]
+                    channel['sequence'] += 1
+                    channel['pts'] = None if buffer.pts == Gst.CLOCK_TIME_NONE else int(buffer.pts)
+                    channel['times'].append(last_sample[i])
+                    if all(c['frame'] is not None for c in self.channels.values()):
+                        self.error = None
+                    self.condition.notify_all()
+            elif time.monotonic() - last_sample[i] > 5:
+                raise RuntimeError(f'No fresh camera {i} frames for 5 seconds.')
 
     def read_sample(self, previous=0, timeout=2, camera_id=0):
         with self.condition:
+            if self.standby_enabled:
+                self.capture_until = time.monotonic() + self.IDLE_SECONDS
+                if self.pipeline is None:
+                    self.condition.notify_all()
             channel = self.channels[camera_id]
             ready = self.condition.wait_for(
                 lambda: (channel['frame'] is not None and channel['sequence'] > previous
@@ -135,15 +166,14 @@ class Camera:
                                  'fps': round((len(times)-1)/(times[-1]-times[0]), 2) if len(times)>1 and times[-1]>times[0] else None,
                                  'pts_ns': channel['pts']})
             return {'cameras': channels, 'error': self.error, 'width': 1280, 'height': 720,
+                    'standby': self.standby_enabled and now >= self.capture_until and self.pipeline is None,
                     'hardware_sync_verified': False, 'calibrated': False}
 
     def close(self):
         with self.condition:
             self.running = False
             self.condition.notify_all()
-        self.worker.join(timeout=2)
-        self.pipeline.set_state(Gst.State.NULL)
-        self.pipeline.get_state(3 * Gst.SECOND)
+        self.worker.join(timeout=6)
 
 
 def serve(camera, port):
@@ -218,10 +248,12 @@ def main():
     parser.add_argument('--stereo', action='store_true')
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    camera = Camera(stereo=args.stereo)
+    standby = args.mode == 'serve' and os.getenv('EXERCISE_CAMERA_STANDBY') == '1'
+    camera = Camera(stereo=args.stereo, standby=standby)
     try:
-        for camera_id in camera.channels:
-            camera.read(timeout=15, camera_id=camera_id)
+        if not standby:
+            for camera_id in camera.channels:
+                camera.read(timeout=15, camera_id=camera_id)
         if args.mode == "photo":
             time.sleep(2)
             _, frame, _ = camera.read()

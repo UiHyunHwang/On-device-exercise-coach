@@ -11,7 +11,7 @@ from .stereo_calibration import GRID,ordered
 class StereoTest:
     def __init__(self,root,engine):
         self.root=Path(root);self.engine=engine;self.lock=threading.RLock();self.stop=threading.Event()
-        self.state={'phase':'idle','message':'보정 확인부터 시작해 주세요.'};self.worker=None
+        self.state={'phase':'idle','message':'Start with the calibration check.'};self.worker=None
         saved=sorted((self.root/'data/stereo_tests').glob('*/status.json'))
         if saved:
             try:
@@ -30,25 +30,25 @@ class StereoTest:
     def command(self,action,mode=None):
         with self.lock:
             if action=='cancel':self.stop.set();return self.status()
-            if action!='start' or mode not in ('board','motion'):raise ValueError('테스트 종류를 선택해 주세요.')
-            if self.worker and self.worker.is_alive():raise ValueError('진행 중인 테스트가 있어요.')
+            if action!='start' or mode not in ('board','motion'):raise ValueError('Choose a test type.')
+            if self.worker and self.worker.is_alive():raise ValueError('A test is already running.')
             stereo=self.engine.stereo
-            if not stereo.geometry:raise ValueError('저장된 카메라 보정값이 필요해요.')
+            if not stereo.geometry:raise ValueError('This test requires a saved camera calibration.')
             if not stereo.right or not all(c.status()['live'] for c in (stereo.camera,stereo.right)):
-                raise ValueError('두 카메라의 실시간 영상을 먼저 확인해 주세요.')
-            if shutil.disk_usage(self.root).free<1024**3:raise ValueError('촬영하려면 보드에 1GB 이상 여유 공간이 필요해요.')
-            self.stop.clear();self.state={'phase':'countdown','mode':mode,'remaining':7,'message':'7초 뒤 촬영을 시작해요.','counts':[0,0]}
+                raise ValueError('Check that both camera feeds are live first.')
+            if shutil.disk_usage(self.root).free<1024**3:raise ValueError('Recording requires at least 1 GB of free storage on the board.')
+            self.stop.clear();self.state={'phase':'countdown','mode':mode,'remaining':7,'message':'Recording starts in 7 seconds.','counts':[0,0]}
             self.worker=threading.Thread(target=self.run,args=(mode,),daemon=True);self.worker.start()
             return self.status()
 
     def check(self):
-        if self.stop.is_set():raise InterruptedError('테스트를 취소했어요. 저장된 부분 영상은 남겨 두었어요.')
+        if self.stop.is_set():raise InterruptedError('Test canceled. Footage recorded so far has been kept.')
 
     def run(self,mode):
         folder=None
         try:
             for remaining in range(7,0,-1):
-                self.check();self.update(remaining=remaining,message=f'{remaining}초 뒤 촬영해요. '+('판 전체가 양쪽에 보이게 들고 정지해 주세요.' if mode=='board' else '판을 치우고 양쪽 화면에 전신이 보이게 서 주세요.'))
+                self.check();self.update(remaining=remaining,message=f'{remaining} seconds until recording. '+('Hold the entire board still and visible in both views.' if mode=='board' else 'Put the board aside and stand fully in view of both cameras.'))
                 self.stop.wait(1)
             self.check();sid=time.strftime('%Y%m%d-%H%M%S-')+uuid.uuid4().hex[:8]
             folder=self.root/'data/stereo_tests'/sid;folder.mkdir(parents=True)
@@ -60,27 +60,27 @@ class StereoTest:
             with (folder/'timestamps.jsonl').open('w') as manifest:
                 while time.monotonic()-start<duration:
                     self.check();elapsed=time.monotonic()-start
-                    self.update(remaining=max(0,round(duration-elapsed)),message=('판과 카메라를 움직이지 마세요.' if mode=='board' else '가만히 서 주세요.' if elapsed<5 else '천천히 스쿼트 두 번 후 그대로 서 주세요.'))
+                    self.update(remaining=max(0,round(duration-elapsed)),message=('Keep the board and both cameras still.' if mode=='board' else 'Stand still.' if elapsed<5 else 'Do two slow squats, then stand still.'))
                     for i,camera in enumerate(cameras):
                         for packet in camera.samples():
                             if packet['at']<start or packet['sequence'] in seen[i]:continue
                             seen[i].add(packet['sequence'])
-                            if packet['frame'].shape[1::-1]!=self.engine.stereo.geometry.size:raise ValueError('보정 당시와 영상 해상도가 달라요.')
+                            if packet['frame'].shape[1::-1]!=self.engine.stereo.geometry.size:raise ValueError('The video resolution differs from the calibration resolution.')
                             ok,jpeg=cv2.imencode('.jpg',packet['frame'],[cv2.IMWRITE_JPEG_QUALITY,92])
-                            if not ok:raise ValueError('영상 저장에 실패했어요.')
+                            if not ok:raise ValueError('Could not save the video.')
                             total+=jpeg.nbytes
-                            if total>400*1024**2:raise ValueError('테스트 저장 한도 400MB에 도달했어요.')
+                            if total>400*1024**2:raise ValueError('The 400 MB test recording limit has been reached.')
                             name=f'camera{i}/{len(records[i]):05d}.jpg';(folder/name).write_bytes(jpeg.tobytes())
                             row={'camera':i,'file':name,'pts_ns':packet['pts_ns'],'source_sequence':packet['source_sequence'],'elapsed':packet['at']-start}
                             records[i].append(row);manifest.write(json.dumps(row)+'\n')
-                        if elapsed>2 and (not records[i] or elapsed-records[i][-1]['elapsed']>2):raise ValueError(f'카메라 {i} 영상이 멈췄어요.')
+                        if elapsed>2 and (not records[i] or elapsed-records[i][-1]['elapsed']>2):raise ValueError(f'Camera {i} stopped sending frames.')
                     self.update(counts=[len(r) for r in records]);self.stop.wait(.035)
-            if min(map(len,records))<5:raise ValueError('저장된 영상이 부족해요.')
-            self.update(phase='analyzing',message='촬영 완료. 판을 내려놓고 쉬어도 돼요. 저장한 영상을 검사하고 있어요.')
+            if min(map(len,records))<5:raise ValueError('Too little footage was recorded.')
+            self.update(phase='analyzing',message='Recording complete. You can put the board down and rest while the footage is checked.')
             for i,rows in enumerate(records):
                 fps=(len(rows)-1)/max(.1,(rows[-1]['pts_ns']-rows[0]['pts_ns'])/1e9)
                 writer=cv2.VideoWriter(str(folder/f'camera{i}.avi'),cv2.VideoWriter_fourcc(*'MJPG'),fps,self.engine.stereo.geometry.size)
-                if not writer.isOpened():raise ValueError('재생용 영상 파일을 만들 수 없어요.')
+                if not writer.isOpened():raise ValueError('Could not create the playback video.')
                 try:
                     for row in rows:
                         self.check();writer.write(cv2.imread(str(folder/row['file'])))
@@ -90,7 +90,7 @@ class StereoTest:
             atomic_json(folder/'result.json',result)
             self.update(phase='complete',message=result['message'],result=result,path=str(folder),remaining=0)
         except InterruptedError as exc:self.update(phase='cancelled',message=str(exc))
-        except Exception as exc:self.update(phase='error',message=f'테스트를 완료하지 못했어요: {exc}')
+        except Exception as exc:self.update(phase='error',message=f'Could not finish the test: {exc}')
         finally:
             if folder:atomic_json(folder/'status.json',self.status())
 
@@ -139,12 +139,12 @@ class StereoTest:
                                 row['observations']=[{k:np.asarray(v).tolist() for k,v in o.items()} for o in observations]
                                 row['stereo']=geometry.observe_temporal(a,window,observations)
                 results.append(row);atomic_json(folder/'observations.json',results)
-                self.update(message=f'촬영 완료 · 관측 검사 {len(results)}/8')
+                self.update(message=f'Recording complete · Checking observation {len(results)}/8')
             atomic_json(folder/'observations.json',results)
             if mode=='board':
                 p95=float(np.percentile(errors,95)) if errors else None
                 passed=sum(all(r['detected']) for r in results)>=5 and p95 is not None and p95<1.5
-                message='이 위치의 판 정렬 검사 통과. 판을 치우고 움직임 테스트를 진행해 주세요.' if passed else '판 검출 또는 좌우 정렬 검사 미통과. 판 전체가 보이는지 확인하고, 저장된 결과로 보정값을 점검해야 해요.'
+                message='Board alignment passed at this position. Remove the board and start the motion test.' if passed else 'Board detection or stereo alignment failed. Check that the whole board is visible and review the saved results before recalibrating.'
                 return {'passed':passed,'vertical_p95_px':p95,'detected_pairs':sum(all(r['detected']) for r in results),'message':message,'scope':'single stationary board placement, not full calibration validation'}
             return motion_summary(results,geometry.size)
         finally:
@@ -168,12 +168,12 @@ def motion_summary(results,size):
             p=np.asarray(obs['points'])[:5]
             outside |= bool(np.any((p[:,0]<0)|(p[:,0]>=size[0])|(p[:,1]<0)|(p[:,1]>=size[1])))
         clipped+=outside
-    message=f"검사 {len(results)}회 중 부분 자세 보정 후보 {partial}회 · 양쪽 골반 포함 조건 충족 {usable}회. 장면별 유효 관절: {', '.join('미분석' if v is None else str(v) for v in counts)}개."
-    if skipped['missing_contiguous_frames']:message+=f" 연속 프레임 부족으로 {skipped['missing_contiguous_frames']}회는 깊이 분석을 건너뛰었어요."
-    if skipped['person_count']:message+=f" 양쪽에서 한 명씩 검출되지 않아 {skipped['person_count']}회는 관절 분석을 건너뛰었어요."
-    if skipped['person_match']:message+=f" 좌우 인물 대응을 확정할 수 없어 {skipped['person_match']}회는 관절 분석을 건너뛰었어요."
-    if clipped:message+=f' {clipped}회는 머리 관절이 화면 밖으로 추정됐어요. 뒤로 물러나 양쪽 화면에 머리 위 여백과 발끝을 확보해 주세요.'
-    message+=' 부분 보정에서는 확인된 관절만 사용하고 가려진 골반은 모델로 추정해요. 후보 수는 최종 아바타 반영 수나 정확도가 아니에요.'
+    message=f"Observations: {len(results)} · Partial pose correction candidates: {partial} · Both hips visible and criteria met: {usable}. Valid joints per scene: {', '.join('not analyzed' if v is None else str(v) for v in counts)}."
+    if skipped['missing_contiguous_frames']:message+=f" Too few consecutive frames: {skipped['missing_contiguous_frames']} depth checks skipped."
+    if skipped['person_count']:message+=f" A single person was not detected in each view: {skipped['person_count']} joint checks skipped."
+    if skipped['person_match']:message+=f" Could not match the person across views: {skipped['person_match']} joint checks skipped."
+    if clipped:message+=f' {clipped} observations placed the head outside the frame. Step back so both views include your toes and space above your head.'
+    message+=' Partial correction uses verified joints and estimates hidden hips. The candidate count does not indicate final avatar coverage or accuracy.'
     return dict(sampled_frames=len(results),usable_frames=usable,partial_fit_candidates=partial,valid_landmarks_per_frame=counts,
                 head_outside_frames=clipped,rejected=dict(rejected),skipped=dict(skipped),message=message)
 

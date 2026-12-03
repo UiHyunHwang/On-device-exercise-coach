@@ -190,7 +190,7 @@ def naturalize(model,data,metadata,rows,calibration=None):
     result.update(motion_continuity_version=1,reconstruction_version=6,
         placement='continuous floor-oriented display; root translation and foot contact inferred',
         contact_prior='stationary image ankles; sole tilt and stance regularized, never forced bilateral symmetry',
-        note='관측 관절과 시간에 따른 관절각을 이용한 복기입니다. 가려진 관절·발 접촉·골반 이동은 추정하며, 전체 구간을 동일한 바닥 방향으로 표시합니다. 얼굴·옷은 복원하지 않습니다.')
+        note='This replay uses observed joints and changes in joint angles over time. Hidden joints, foot contact and pelvis movement are estimated. The floor orientation is fixed throughout. Facial appearance and clothing are not reconstructed.')
     result['motion_continuity']={'source_frames':len(params),'contact_prior_frames':int(contact.any(1).sum()),
         'mean_angle_change_deg':float(np.rad2deg(abs(params[:,active]-source[:,active])).mean()),
         'measured_root_placement_used':False,'stereo_guarded_frames':guarded,

@@ -1,6 +1,7 @@
 """Bounded image-outline correction and source-camera diagnostics."""
 import json
 from pathlib import Path
+from .avatar import replay_set
 import cv2
 import numpy as np
 from .replay_capture import ImageArchive
@@ -45,7 +46,7 @@ def refine_images(root,sid,model,data,metadata,rows,calibration=None):
     from .visual_tracks import Foreground
     from .motion_continuity import runs
     times=np.asarray(data['times']);rt=np.array([r['t'] for r in rows]);matched=[rows[int(np.argmin(abs(rt-t)))] for t in times]
-    archive=ImageArchive(root,sid)
+    archive=ImageArchive(root,sid, set_number=replay_set())
     report=dict(version=1,outline_frames=0,contact_prior_frames=0,accepted_frames=0,contact_is_measured=False)
     if not archive.entries[0]:report['reason']='no_saved_images';return data,dict(metadata,image_refinement=report)
     source=torch.as_tensor(data['parameters'],dtype=torch.float32);identity=torch.as_tensor(data['identity'],dtype=torch.float32)

@@ -14,36 +14,36 @@ GRID = (8, 6)
 SQUARE_M = 0.075
 SIZE = (1280, 720)
 GUIDES = [
-    '판을 두 화면 중앙에 세우고 가만히 유지해 주세요.',
-    '판을 화면 왼쪽으로 옮겨 주세요. 양쪽에서 모든 칸이 보여야 해요.',
-    '판을 화면 오른쪽으로 옮겨 주세요.',
-    '판을 화면 위쪽으로 올려 주세요.',
-    '판을 화면 아래쪽으로 내려 주세요.',
-    '판을 중앙에서 조금 가까이 가져와 주세요. 테두리를 자르지 마세요.',
-    '판을 조금 멀리 옮겨 주세요. 각 칸이 선명해야 해요.',
-    '판의 왼쪽 끝을 카메라 쪽으로 20~30도 돌려 주세요.',
-    '판의 오른쪽 끝을 카메라 쪽으로 20~30도 돌려 주세요.',
-    '판의 위쪽을 카메라 쪽으로 20~30도 기울여 주세요.',
-    '판의 아래쪽을 카메라 쪽으로 20~30도 기울여 주세요.',
-    '판을 중앙에서 시계 방향으로 약 15도 기울여 주세요.',
-    '판을 중앙에서 반시계 방향으로 약 15도 기울여 주세요.',
-    '판을 왼쪽 위로 옮기고 왼쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 오른쪽 위로 옮기고 오른쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 왼쪽 아래로 옮기고 위쪽을 조금 앞으로 기울여 주세요.',
-    '판을 오른쪽 아래로 옮기고 위쪽을 조금 앞으로 기울여 주세요.',
-    '판을 가까이 옮기고 왼쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 가까이 옮기고 오른쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 가까이 옮기고 위쪽을 조금 앞으로 기울여 주세요.',
-    '판을 멀리 옮기고 왼쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 멀리 옮기고 오른쪽 끝을 조금 앞으로 돌려 주세요.',
-    '판을 멀리 옮기고 위쪽을 조금 앞으로 기울여 주세요.',
-    '판을 중앙에서 이전과 다른 거리와 각도로 유지해 주세요.',
-    '검증 촬영이에요. 판을 중앙에서 조금 비스듬히 유지해 주세요.',
-    '검증 촬영이에요. 판을 왼쪽에서 새로운 각도로 유지해 주세요.',
-    '검증 촬영이에요. 판을 오른쪽에서 새로운 각도로 유지해 주세요.',
-    '검증 촬영이에요. 판을 위쪽에서 새로운 각도로 유지해 주세요.',
-    '검증 촬영이에요. 판을 가까이에서 새로운 각도로 유지해 주세요.',
-    '마지막 검증이에요. 판을 멀리에서 새로운 각도로 유지해 주세요.',
+    'Hold the board upright and still in the center of both views.',
+    'Move the board to the left. Keep every square visible in both views.',
+    'Move the board to the right.',
+    'Move the board toward the top of the frame.',
+    'Move the board toward the bottom of the frame.',
+    'Keep the board centered and bring it a little closer. Keep the edges in view.',
+    'Move the board a little farther away. Keep each square in focus.',
+    'Turn the left edge of the board 20–30° toward the cameras.',
+    'Turn the right edge of the board 20–30° toward the cameras.',
+    'Tilt the top of the board 20–30° toward the cameras.',
+    'Tilt the bottom of the board 20–30° toward the cameras.',
+    'Center the board and rotate it about 15° clockwise.',
+    'Center the board and rotate it about 15° counterclockwise.',
+    'Move the board to the upper left and turn its left edge slightly toward the cameras.',
+    'Move the board to the upper right and turn its right edge slightly toward the cameras.',
+    'Move the board to the lower left and tilt its top slightly toward the cameras.',
+    'Move the board to the lower right and tilt its top slightly toward the cameras.',
+    'Bring the board closer and turn its left edge slightly toward the cameras.',
+    'Bring the board closer and turn its right edge slightly toward the cameras.',
+    'Bring the board closer and tilt its top slightly toward the cameras.',
+    'Move the board farther away and turn its left edge slightly toward the cameras.',
+    'Move the board farther away and turn its right edge slightly toward the cameras.',
+    'Move the board farther away and tilt its top slightly toward the cameras.',
+    'Hold the board in the center at a new distance and angle.',
+    'Validation capture: hold the board at a slight angle in the center.',
+    'Validation capture: hold the board on the left at a new angle.',
+    'Validation capture: hold the board on the right at a new angle.',
+    'Validation capture: hold the board near the top at a new angle.',
+    'Validation capture: bring the board closer and hold it at a new angle.',
+    'Final validation capture: move the board farther away and hold it at a new angle.',
 ]
 
 
@@ -68,15 +68,15 @@ class CaptureGate:
     def check(self, pair, now, saved):
         if saved and min(max(distance(pair[i], old[i]) for i in (0, 1)) for old in saved) < 18:
             self.reset()
-            return False, 0, '이미 촬영한 자세예요. 위치나 기울기를 더 바꿔 주세요.'
+            return False, 0, 'This pose has already been captured. Change the board’s position or tilt.'
         if self.anchor is None or max(distance(pair[i], self.anchor[i]) for i in (0, 1)) > 1.5:
             self.anchor = [p.copy() for p in pair]
             self.since = now
             self.samples = 1
-            return False, 0, '움직임을 멈추고 약 2초 유지해 주세요.'
+            return False, 0, 'Stop moving and hold for about 2 seconds.'
         self.samples += 1
         elapsed = now-self.since
-        return elapsed >= 2 and self.samples >= 4, min(1, elapsed/2), '좋아요. 그대로 유지해 주세요.'
+        return elapsed >= 2 and self.samples >= 4, min(1, elapsed/2), 'Hold that position.'
 
 
 def object_points():
@@ -149,7 +149,7 @@ class StereoCalibration:
         self.pairs = []
         self.gate = CaptureGate()
         self.state = dict(phase='idle', count=0, total=len(GUIDES), instruction=GUIDES[0],
-                          message='카메라를 고정하고 자동 촬영 시작을 눌러 주세요.',
+                          message='Secure both cameras, then select Start auto capture.',
                           detected=[False, False], hold=0, result=None)
         completed=sorted(self.root.glob('*/calibration.json')) if self.root.exists() else []
         if completed:
@@ -157,8 +157,8 @@ class StereoCalibration:
                 result=json.loads(completed[-1].read_text())
                 self.folder=completed[-1].parent
                 self.state.update(phase='complete' if result.get('quality_passed') else 'review',count=30,
-                                  result=result,instruction='저장된 보정 결과예요.',
-                                  message='보정 촬영과 계산이 완료되어 있어요. 카메라를 옮겼다면 새 촬영이 필요해요.')
+                                  result=result,instruction='Saved calibration results.',
+                                  message='Calibration is complete. Run a new capture if you have moved either camera.')
             except (OSError,ValueError):pass
 
     def status(self):
@@ -169,28 +169,28 @@ class StereoCalibration:
         with self.lock:
             if action == 'pause':
                 if self.state['phase'] == 'capturing':
-                    self.state.update(phase='paused', message='일시정지했어요. 판을 옮겨도 저장되지 않아요.', hold=0)
+                    self.state.update(phase='paused', message='Capture paused. You can move the board without saving images.', hold=0)
                     self.gate.reset()
             elif action == 'start':
                 if self.state['phase'] in ('solving', 'complete', 'review', 'error'):
-                    raise ValueError('새 촬영 버튼으로 새로운 보정을 시작해 주세요.')
+                    raise ValueError('Select Prepare a new capture to start a new calibration.')
                 if self.folder is None:
                     self.folder = self.root/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
                     self.folder.mkdir(parents=True)
-                self.state.update(phase='capturing', message='두 카메라에서 판을 찾고 있어요.')
+                self.state.update(phase='capturing', message='Looking for the board in both views…')
                 if self.worker is None or not self.worker.is_alive():
                     self.worker = threading.Thread(target=self.run, daemon=True)
                     self.worker.start()
             elif action == 'new':
                 if self.state['phase'] in ('capturing', 'solving') or (self.worker and self.worker.is_alive()):
-                    raise ValueError('먼저 일시정지하고 잠시 기다려 주세요.')
+                    raise ValueError('Pause capture first and wait a moment.')
                 self.folder = None
                 self.pairs = []
                 self.gate.reset()
                 self.state.update(phase='idle', count=0, instruction=GUIDES[0], hold=0,
-                                  result=None, detected=[False, False], message='새 촬영을 준비했어요. 시작을 눌러 주세요.')
+                                  result=None, detected=[False, False], message='Ready for a new capture. Select Start auto capture.')
             else:
-                raise ValueError('지원하지 않는 동작입니다.')
+                raise ValueError('Unsupported action.')
             return self.status()
 
     @staticmethod
@@ -200,11 +200,11 @@ class StereoCalibration:
             age = float(r.headers.get('X-Camera-Age-Ms', 'inf'))
             pts = int(r.headers.get('X-Camera-PTS-Ns', '-1'))
             if age > 250 or pts < 0 or r.headers.get('X-Camera-Id') != str(camera):
-                raise ValueError('카메라의 최신 프레임을 기다리고 있어요.')
+                raise ValueError('Waiting for a fresh camera frame…')
             data = r.content
         gray = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
         if gray is None or gray.shape[::-1] != SIZE:
-            raise ValueError('촬영 해상도를 확인해 주세요.')
+            raise ValueError('Check the capture resolution.')
         return data, gray, pts
 
     def run(self):
@@ -217,7 +217,7 @@ class StereoCalibration:
                         frames = list(pool.map(self.fetch, (0, 1)))
                         pts = [f[2] for f in frames]
                         if abs(pts[0]-pts[1]) > 100_000_000 or (last_pts and any(a<=b for a,b in zip(pts,last_pts))):
-                            raise ValueError('두 카메라의 최신 영상 쌍을 기다리고 있어요.')
+                            raise ValueError('Waiting for a fresh pair of camera frames…')
                         last_pts = pts
                         corners = []
                         for _, gray, _ in frames:
@@ -230,24 +230,24 @@ class StereoCalibration:
                             self.state['detected'] = detected
                             if not all(detected):
                                 self.gate.reset()
-                                self.state.update(hold=0, message='양쪽 화면에서 검은색·흰색 칸 전체가 보이도록 해 주세요.')
+                                self.state.update(hold=0, message='Keep all the black and white squares visible in both views.')
                             elif any(np.min(p)<12 or np.max(p[:, 0])>SIZE[0]-12 or np.max(p[:, 1])>SIZE[1]-12 for p in corners):
                                 self.gate.reset()
-                                self.state.update(hold=0, message='판을 화면 가장자리에서 조금 안쪽으로 옮겨 주세요.')
+                                self.state.update(hold=0, message='Move the board slightly away from the edge of the frame.')
                             else:
                                 ready, hold, message = self.gate.check(corners, time.monotonic(), self.pairs)
                                 self.state.update(hold=hold, message=message)
                                 if ready:
                                     self.save(corners, frames)
                                     if len(self.pairs) == len(GUIDES):
-                                        self.state.update(phase='solving', message='촬영 완료. 판을 내려놓아도 돼요. 보정값을 계산하고 있어요.', hold=1)
+                                        self.state.update(phase='solving', message='Capture complete. You can put the board down while calibration runs.', hold=1)
                                         break
                     except (requests.RequestException, ValueError) as exc:
                         with self.lock:
                             if self.state['phase'] != 'capturing':
                                 return
                             self.gate.reset()
-                            self.state.update(hold=0, detected=[False, False], message=str(exc) if isinstance(exc, ValueError) else '카메라 연결을 기다리고 있어요.')
+                            self.state.update(hold=0, detected=[False, False], message=str(exc) if isinstance(exc, ValueError) else 'Waiting for the cameras to connect…')
                     time.sleep(max(0.05, 0.45-(time.monotonic()-started)))
             if self.status()['phase'] == 'solving':
                 result = solve(self.pairs)
@@ -255,10 +255,10 @@ class StereoCalibration:
                 with self.lock:
                     good = result['quality_passed']
                     self.state.update(phase='complete' if good else 'review', result=result,
-                                      message='보정 계산과 영상 오차 검사를 통과했어요. 실제 거리 확인과 시간 동기 검증은 남아 있어요.' if good else '오차 또는 자세 다양성 기준을 통과하지 못했어요. 결과를 확인한 뒤 새 촬영이 필요해요.')
+                                      message='Calibration passed the image error checks. Physical distances and camera synchronization still need verification.' if good else 'Image error or pose diversity checks failed. Review the results and capture a new set.')
         except Exception as exc:
             with self.lock:
-                self.state.update(phase='error', message=f'처리를 멈췄어요. 촬영 파일은 보존돼요. {exc}', hold=0)
+                self.state.update(phase='error', message=f'Processing stopped. The captured files have been kept. {exc}', hold=0)
 
     def save(self, corners, frames):
         index = len(self.pairs)
@@ -272,4 +272,4 @@ class StereoCalibration:
         self.gate.reset()
         count = len(self.pairs)
         self.state.update(count=count, hold=0, instruction=GUIDES[min(count, len(GUIDES)-1)],
-                          message=f'{count}쌍 저장 완료. 다음 안내에 따라 판을 옮겨 주세요.')
+                          message=f'{count} pairs saved. Move the board as directed for the next capture.')

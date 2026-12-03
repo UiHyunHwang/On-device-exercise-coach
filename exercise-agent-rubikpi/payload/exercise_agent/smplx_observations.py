@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from .avatar import replay_set
 import cv2
 import numpy as np
 from .avatar import atomic_json, identifier, load_pose_rows
@@ -106,7 +107,7 @@ def collect(root, sid, output, interval=.20, parallel=True, adaptive=False, stre
     started = time.monotonic()
     rows = load_pose_rows(root, sid)
     calibration, cid = calibration_for_session(root, sid, rows)
-    archive = ImageArchive(root, sid)
+    archive = ImageArchive(root, sid, set_number=replay_set())
     from .live_pose import LiveObservations
     live_observations = LiveObservations(root, sid)
     from .replay_observation_cache import samples as session_samples, shared_inputs
@@ -122,7 +123,7 @@ def collect(root, sid, output, interval=.20, parallel=True, adaptive=False, stre
         precise_samples = {(e['epoch'],e['set'],e['sequence'],side)
             for pair in adaptive_pairs(samples,rows,exercise) for side,e in enumerate(pair) if e is not None}
     if not samples:
-        raise ValueError('저장된 운동 영상이 없어 보드 복기를 생성할 수 없습니다.')
+        raise ValueError('No workout footage is available to generate a replay on the board.')
     detector = NPUDetector(root)
     fast = NPUPose(root, 'pose_hrnet_w8a16.bin')
     precise = Pose(root/'models/rtmpose_l/end2end.onnx', refine=False, threads=2)
@@ -147,7 +148,7 @@ def collect(root, sid, output, interval=.20, parallel=True, adaptive=False, stre
         if live is not None:
             report['live_frame_matches'] += 1
         if calibration and list(image.shape[1::-1]) != calibration['image_size']:
-            raise ValueError('촬영 크기가 보정값과 달라요.')
+            raise ValueError('The frame size differs from the calibration settings.')
         gray = cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), None, fx=.5, fy=.5)
         old = states[side]
         compatible = old is not None and old['key'] == (e['epoch'], e['set']) and 0 < e['t']-old['t'] < .45
@@ -176,19 +177,16 @@ def collect(root, sid, output, interval=.20, parallel=True, adaptive=False, stre
         else:
             p, s, _ = fast(image, box)
             report['npu_body_calls'] += 1
-        wp, ws = np.zeros((133, 2), np.float32), np.zeros(133, np.float32)
-        tracked = np.zeros(133, bool)
-        if compatible:
-            ids = np.r_[np.arange(23), np.arange(91, 133)]
-            q, good = track(old['gray'], gray, old['points'][ids]*.5)
-            wp[ids], ws[ids] = q*2, old['scores'][ids]*good*.98
-            tracked[ids] = good
         if not compatible or e['t']-old['detail'] >= .55:
             detail, _ = whole.observation(image, box)
             wp, ws = np.array(detail['points'], np.float32), np.array(detail['scores'], np.float32)
             detailed = e['t']
             report['wholebody_calls'] += 1
         else:
+            wp, ws = np.zeros((133, 2), np.float32), np.zeros(133, np.float32)
+            ids = np.r_[np.arange(23), np.arange(91, 133)]
+            q, good = track(old['gray'], gray, old['points'][ids]*.5)
+            wp[ids], ws[ids] = q*2, old['scores'][ids]*good*.98
             detailed = old['detail']
             report['tracked_detail_frames'] += 1
         anchor = ws[5:17] > .55
@@ -247,10 +245,10 @@ def collect(root, sid, output, interval=.20, parallel=True, adaptive=False, stre
                 delta_ms=delta, points=points, scores=scores, undistorted=upoints, xyz=xyz, stereo=valid))
             if i % 10 == 0:
                 atomic_json(output/'status.json', dict(state='processing', progress=5+min(35,int(35*i/len(samples))),
-                    message=f'두 영상에서 몸과 손을 확인하고 있어요. {i+1}/{len(samples)}',
+                    message=f'Checking body and hand joints in both views: {i+1}/{len(samples)}',
                     elapsed_seconds=round(time.monotonic()-started)))
         if len(kept) < 3:
-            raise ValueError('연속된 전신 관측이 부족해요.')
+            raise ValueError('Too few consecutive full-body observations.')
         np.savez_compressed(output/'observations.npz', **{k: np.array([r[k] for r in kept]) for k in kept[0]})
         report.update(seconds=time.monotonic()-started, source_frames=len(kept),
                       direct_stereo_frames=sum(bool(r['stereo'].any()) for r in kept),

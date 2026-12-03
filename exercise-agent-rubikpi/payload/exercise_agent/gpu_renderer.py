@@ -14,22 +14,22 @@ class GpuRenderer:
         self.thread=threading.Thread(target=self._work,name='adreno-render',daemon=True);self.thread.start()
     def render(self,vertices,faces,yaw=0,pitch=10,zoom=1,reliable=True,material=None):
         try:self.ready.result(timeout=10)
-        except TimeoutError:raise RuntimeError('GPU 초기화 시간이 초과됐습니다.')
+        except TimeoutError:raise RuntimeError('GPU initialization timed out.')
         future=Future()
         try:self.requests.put((future,(vertices,faces,yaw,pitch,zoom,reliable,material)),timeout=1)
-        except queue.Full:raise RuntimeError('GPU 렌더링 요청이 많습니다. 잠시 후 다시 시도해 주세요.')
+        except queue.Full:raise RuntimeError('The GPU is handling too many rendering requests. Try again shortly.')
         try:return future.result(timeout=10)
         except TimeoutError:
-            future.cancel();raise RuntimeError('GPU 렌더링 시간이 초과됐습니다.')
+            future.cancel();raise RuntimeError('GPU rendering timed out.')
     def _work(self):
         try:device=_GLES();self.name=device.name;self.ready.set_result(True)
-        except Exception as e:self.ready.set_exception(RuntimeError('Adreno GPU 초기화 실패: '+str(e)));return
+        except Exception as e:self.ready.set_exception(RuntimeError('Could not initialize the Adreno GPU: '+str(e)));return
         while True:
             future,args=self.requests.get()
             if not future.set_running_or_notify_cancel():continue
             try:
                 t=time.monotonic();result=device.render(*args);self.last_ms=round((time.monotonic()-t)*1000,2);future.set_result(result)
-            except Exception as e:future.set_exception(RuntimeError('GPU 렌더링 실패: '+str(e)))
+            except Exception as e:future.set_exception(RuntimeError('GPU rendering failed: '+str(e)))
 
 class _GLES:
     def __init__(self):

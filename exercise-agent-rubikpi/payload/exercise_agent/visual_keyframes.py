@@ -1,6 +1,7 @@
 """Re-detect sparse whole-body anchors in saved images, outside live inference."""
 import argparse,json,time
 from pathlib import Path
+from .avatar import replay_set
 import cv2,numpy as np
 from .replay_capture import ImageArchive
 from .accelerators import configuration,detector as make_detector
@@ -10,7 +11,7 @@ from .avatar import atomic_json
 
 def detect(root,sid,request,output):
     cv2.setNumThreads(2)
-    archive=ImageArchive(root,sid);config=json.loads(Path(request).read_text())
+    archive=ImageArchive(root,sid, set_number=replay_set());config=json.loads(Path(request).read_text())
     detector=make_detector(root,configuration(root));started=time.monotonic()
     detection_seconds=0.;pose_seconds=0.
     model=WholeBodyPose(root,threads=2);results=[{},{}];attempts=0
@@ -25,7 +26,7 @@ def detect(root,sid,request,output):
                 attempts+=1;side_attempts+=1
                 state=Path(output).parent/'status.json'
                 if attempts%10==0 and state.exists():
-                    atomic_json(state,dict(state='processing',progress=1,message=f'저장된 영상에서 손과 몸을 다시 확인하고 있어요. {attempts}개 장면 분석 중'))
+                    atomic_json(state,dict(state='processing',progress=1,message=f'Checking hands and body in the saved footage: {attempts} scenes analyzed so far.'))
                 image=archive.image(e);step=time.monotonic();boxes=detector(image)
                 detection_seconds+=time.monotonic()-step
                 if len(boxes)!=1:continue

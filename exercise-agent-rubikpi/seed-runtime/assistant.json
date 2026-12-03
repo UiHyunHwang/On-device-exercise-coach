@@ -1,8 +1,7 @@
 {
-  "model": "models/Qwen3.5-4B-Q5_K_M.gguf",
+  "model": "models/Qwen3.5-2B-Q5_K_M.gguf",
   "context_tokens": 4096,
   "quantization": "Q5_K_M",
   "adaptive_reasoning": true,
-  "thinking_budget_tokens": 128,
-  "selected_by": "research/general_assistant/review.json"
+  "thinking_budget_tokens": 128
 }

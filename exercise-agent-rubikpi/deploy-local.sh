@@ -53,6 +53,9 @@ while time.monotonic() < deadline:
     try:
         with urlopen('http://127.0.0.1:8080/status.json', timeout=2) as response:
             status = json.load(response)
+        if status.get('standby'):
+            with urlopen('http://127.0.0.1:8080/photo.jpg', timeout=3) as response:
+                response.read()
     except (OSError, URLError, ValueError):
         previous = None
     else:

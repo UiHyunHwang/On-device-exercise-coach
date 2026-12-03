@@ -9,24 +9,26 @@ class CameraClient:
         self.frame, self.at, self.sequence, self.error = None, 0, 0, ''
         self.jpeg, self.source_token = None, None
         self.history = deque(maxlen=48)
-        self.poll_interval = .03
+        self.poll_interval = None
         self.wake = threading.Event()
 
     def accept(self, response):
         response.raise_for_status()
         age = float(response.headers.get('X-Camera-Age-Ms', '0')) / 1000
         if not np.isfinite(age) or not 0 <= age < 2.5:
-            raise RuntimeError('카메라에서 새 프레임이 오지 않습니다.')
+            raise RuntimeError('No new frames are arriving from the camera.')
         token = response.headers.get('X-Camera-Sequence') or hashlib.sha256(response.content).digest()
         with self.lock:
             if token == self.source_token:
                 if time.monotonic()-self.at > 2.5:
-                    raise RuntimeError('카메라 영상이 멈췄습니다. 캡처를 복구하고 있습니다.')
+                    raise RuntimeError('The camera feed has stopped. Restoring capture…')
                 return
         frame = cv2.imdecode(np.frombuffer(response.content, np.uint8), cv2.IMREAD_COLOR)
         if frame is None:
-            raise RuntimeError('카메라 이미지 디코딩 실패')
+            raise RuntimeError('Could not decode the camera image.')
         with self.lock:
+            if self.poll_interval is None:
+                return
             self.frame, self.at, self.error = frame, time.monotonic()-age, ''
             self.jpeg, self.source_token = response.content, token
             self.sequence += 1
@@ -46,25 +48,40 @@ class CameraClient:
         with self.lock:
             age = time.monotonic()-self.at if self.at else None
             return {'live': bool(self.jpeg and not self.error and age is not None and age < 2.5),
-                    'frame_age_ms': age*1000 if age is not None else None, 'sequence': self.sequence}
+                    'frame_age_ms': age*1000 if age is not None else None, 'sequence': self.sequence,
+                    'standby': self.poll_interval is None}
 
     def set_poll_interval(self, seconds):
-        seconds = max(.03, min(.5, float(seconds)))
-        if seconds != self.poll_interval:
+        if seconds is not None:
+            seconds = max(.03, min(.5, float(seconds)))
+        with self.lock:
+            if seconds == self.poll_interval:
+                return
             self.poll_interval = seconds
+            if seconds is None:
+                self.frame = self.jpeg = self.source_token = None
+                self.at = 0
+                self.error = ''
+                self.history.clear()
             self.wake.set()
 
     def run(self):
         client = requests.Session()
         while True:
+            interval = self.poll_interval
+            if interval is None:
+                self.wake.wait()
+                self.wake.clear()
+                continue
             started = time.monotonic()
             try:
                 response = client.get(self.url, timeout=(2, 3))
                 self.accept(response)
             except Exception as error:
                 with self.lock:
-                    self.error = str(error)
-            self.wake.wait(max(.005, self.poll_interval-(time.monotonic()-started)))
+                    if self.poll_interval is not None:
+                        self.error = str(error)
+            self.wake.wait(max(.005, interval-(time.monotonic()-started)))
             self.wake.clear()
 
     def read(self):

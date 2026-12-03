@@ -5,6 +5,7 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+from .avatar import replay_folder
 import cv2
 import numpy as np
 from .avatar import identifier
@@ -34,7 +35,7 @@ def ensure_stereo_observations(root, sid, calibration, cid, archive, force=False
     def reuse_counts(details):
         return {key:int(details.get(key,0)) for key in
                 ('live_frame_matches','live_crop_matches','live_npu_reused','live_cpu_reused')}
-    folder = root/'data/avatars'/sid
+    folder = replay_folder(root, sid)
     cache, metadata = folder/'board-observations.npz', folder/'board-observations.json'
     if not calibration or not cid or not calibration.get('quality_passed'):
         return dict(available=False, reason='no_valid_calibration', seconds=0.)
@@ -95,7 +96,7 @@ def ground_context(root, sid, rows, calibration, cid):
                 floor = dict(normal=n.tolist(), offset_m=float(old['offset_m']-n@t), id=old['id'],
                     calibration_id=cid, mode='historical_prior_refined', source_calibration_id=old['calibration_id'])
     observations = {}
-    folder = root/'data/avatars'/sid
+    folder = replay_folder(root, sid)
     meta = folder/'board-observations.json'
     cache = folder/'board-observations.npz'
     if calibration and meta.exists() and cache.exists() and json.loads(meta.read_text()).get('calibration_id') == cid:
@@ -129,7 +130,7 @@ def ground_context(root, sid, rows, calibration, cid):
 
 def prepare_contact_input(root, sid, params, trans, shape, scale, times, segments, sets, rows, calibration, cid, neutral_bottom=None, work_folder=None, fast=False):
     root = Path(root)
-    folder = root/'data/avatars'/sid
+    folder = replay_folder(root, sid)
     floor, observations = ground_context(root, sid, rows, calibration, cid)
     folder=Path(work_folder) if work_folder is not None else folder
     source, target = folder/'contact-input.npz', folder/'contact-output.npz'
@@ -157,7 +158,7 @@ def contact_result(target, params, trans, seconds):
     if (corrected.shape != params.shape or translated.shape != trans.shape or
             details['weights'].shape != (len(params), 2) or not np.isfinite(details['weights']).all() or
             not np.isfinite(corrected).all() or not np.isfinite(translated).all()):
-        raise ValueError('접지 보정 결과가 유효하지 않습니다.')
+        raise ValueError('Foot contact correction produced an invalid result.')
     return corrected, translated, details
 
 
@@ -187,7 +188,7 @@ def appearance_weights(neutral_vertices, neutral_joints, mass):
 
 def stereo_source(root, sid, calibration, cid):
     root = Path(root)
-    folder = root/'data/avatars'/sid
+    folder = replay_folder(root, sid)
     cache, metadata = folder/'board-observations.npz', folder/'board-observations.json'
     if not calibration or not cid or not cache.exists() or not metadata.exists():
         return None, dict(used=False, reason='no_calibrated_stereo_observations')
@@ -216,7 +217,7 @@ def refine_stereo(root, sid, params, trans, shape, scale, times, segments, calib
     cache, unavailable = stereo_source(root, sid, calibration, cid)
     if unavailable:
         return params, trans, unavailable
-    folder=Path(work_folder) if work_folder is not None else root/'data/avatars'/sid
+    folder=Path(work_folder) if work_folder is not None else replay_folder(root, sid)
     source, target = folder/'stereo-body-input.npz', folder/'stereo-body-output.npz'
     calfile = folder/'stereo-body-calibration.json'
     calfile.write_text(json.dumps(calibration))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -105,7 +106,8 @@ class WhisperCppSTT:
             detail = exc.stderr.decode(errors="replace").strip()
             raise STTError(f"audio normalization failed: {detail}") from exc
 
-    def transcribe(self, audio: str | Path, *, language: str = "en") -> Transcript:
+    def transcribe(self, audio: str | Path, *, language: str = "en", adaptive_context: bool = False,
+                   decode_timestamps: bool = False) -> Transcript:
         self._validate_runtime()
         source = Path(audio).expanduser().resolve()
         if not source.is_file():
@@ -131,11 +133,16 @@ class WhisperCppSTT:
                 "1",
                 "--beam-size",
                 "3",
-                "--no-timestamps",
                 "--output-txt",
                 "--output-file",
                 str(output_prefix),
             ]
+            if not decode_timestamps:
+                command.append("--no-timestamps")
+            if adaptive_context:
+                # Whisper uses 50 encoder frames/s. Leave a margin for the end of speech.
+                frames = 64 * math.ceil((duration * 50 + 32) / 64)
+                command.extend(["--audio-ctx", str(min(1500, max(384, frames)))])
             started = time.perf_counter()
             try:
                 result = subprocess.run(

@@ -1,0 +1,15 @@
+[Unit]
+Description=Exercise app status on the Rubik Pi SPI LCD
+StartLimitIntervalSec=30
+StartLimitBurst=3
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/python3 %h/final_project/peripheral/lcd_status.py
+TimeoutStartSec=12s
+TimeoutStopSec=8s
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=2s
+Nice=10
+Environment=PYTHONDONTWRITEBYTECODE=1

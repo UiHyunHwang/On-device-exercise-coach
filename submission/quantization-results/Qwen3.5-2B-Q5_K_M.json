@@ -1,0 +1,85 @@
+{
+  "file": "Qwen3.5-2B-Q5_K_M.gguf",
+  "bytes": 1435238656,
+  "ready_s": 5.324760548000995,
+  "rss_kib": 3074756,
+  "rows": [
+    {
+      "run": 0,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 96,
+        "prompt_ms": 3615.405,
+        "prompt_per_token_ms": 37.66046875,
+        "prompt_per_second": 26.553041775402754,
+        "predicted_n": 16,
+        "predicted_ms": 2353.941,
+        "predicted_per_token_ms": 156.9294,
+        "predicted_per_second": 6.372292253714091
+      },
+      "text": " during a squat. You are a fitness coach. Give a short practical tip for"
+    },
+    {
+      "run": 1,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 96,
+        "prompt_ms": 3592.222,
+        "prompt_per_token_ms": 37.41897916666667,
+        "prompt_per_second": 26.724406231018015,
+        "predicted_n": 16,
+        "predicted_ms": 2287.147,
+        "predicted_per_token_ms": 152.47646666666665,
+        "predicted_per_second": 6.558389119719895
+      },
+      "text": " during a squat. You are a fitness coach. Give a short practical tip for"
+    },
+    {
+      "run": 2,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 96,
+        "prompt_ms": 3732.784,
+        "prompt_per_token_ms": 38.88316666666667,
+        "prompt_per_second": 25.718069944577557,
+        "predicted_n": 16,
+        "predicted_ms": 2819.153,
+        "predicted_per_token_ms": 187.9435333333333,
+        "predicted_per_second": 5.320747047074068
+      },
+      "text": " during a squat. You are a fitness coach. Give a short practical tip for"
+    }
+  ],
+  "answers": [
+    {
+      "question": "I completed 8 squats, rested, then did 7 more. How many total?",
+      "expected": "15",
+      "actual": "15",
+      "correct": true
+    },
+    {
+      "question": "My target is 12 push-ups. I have completed 9. How many remain?",
+      "expected": "3",
+      "actual": "3",
+      "correct": true
+    },
+    {
+      "question": "I did 3 sets of 6 squats. How many squats was that?",
+      "expected": "18",
+      "actual": "18",
+      "correct": true
+    },
+    {
+      "question": "Which exercise did I do more of, 8 squats or 6 push-ups? Answer with the exercise name.",
+      "expected": "squats",
+      "actual": "squats",
+      "correct": true
+    },
+    {
+      "question": "How many seconds are in two minutes?",
+      "expected": "120",
+      "actual": "120",
+      "correct": true
+    }
+  ]
+}

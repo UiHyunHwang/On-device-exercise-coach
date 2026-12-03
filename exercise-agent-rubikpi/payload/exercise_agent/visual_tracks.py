@@ -4,6 +4,7 @@ import json
 import hashlib,os,subprocess
 from functools import lru_cache
 from pathlib import Path
+from .avatar import replay_folder, replay_set
 import cv2
 import numpy as np
 from .replay_capture import ImageArchive
@@ -78,13 +79,13 @@ def interval_tracks(images,first,last,mask0,mask1,times):
 
 
 def enrich_rows(root,sid,rows,status=None,segmenter=None):
-    archive=ImageArchive(root,sid)
+    archive=ImageArchive(root,sid, set_number=replay_set())
     report=dict(version=1,archive_frames=[len(e) for e in archive.entries],tracked_frames=[0,0],
                 added_pose_frames=0,hand_track_frames=[0,0],surface_features=0,stereo_frames=0,
                 mode='bidirectional_133_foreground_features',errors=[])
     if not archive.entries[0]:report['mode']='no_saved_images';return rows,report
-    folder=Path(root)/'data/avatars'/sid;folder.mkdir(parents=True,exist_ok=True)
-    digest=hashlib.sha256(b'visual-observations-v4'+json.dumps(rows,sort_keys=True).encode()+(archive.folder/'index.jsonl').read_bytes())
+    folder=replay_folder(root, sid);folder.mkdir(parents=True,exist_ok=True)
+    digest=hashlib.sha256(b'visual-observations-set1-v5'+json.dumps(rows,sort_keys=True).encode()+(archive.folder/'index.jsonl').read_bytes())
     paths=list(archive.folder.glob('camera*.mjpg'))+[Path(root)/p for p in ('runtime/accelerators.json','models/humanseg/model.onnx','models/rtmw_wholebody/end2end.onnx','models/npu/detector_w8a8.bin','models/yolox_tiny/end2end.onnx')]
     paths += [Path(root)/'data/poses/calibrations'/f'{c}.json' for c in sorted({r.get('camera_calibration') for r in rows if r.get('camera_calibration')})]
     for path in paths:
@@ -97,7 +98,7 @@ def enrich_rows(root,sid,rows,status=None,segmenter=None):
         raw=observations_path.read_bytes()
         if cached.get('signature')==signature and cached.get('observations_sha256')==hashlib.sha256(raw).hexdigest():
             report=dict(cached['report'],cache_hit=True)
-            if status:status(2,'저장된 영상 분석 결과를 불러왔어요.')
+            if status:status(2,'Loaded the saved video analysis.')
             return [json.loads(line) for line in raw.splitlines()],report
     cache_signature=signature
     if segmenter is None:
@@ -125,15 +126,15 @@ def enrich_rows(root,sid,rows,status=None,segmenter=None):
     python=Path(root)/'.venv/bin/python'
     report['redetected_frames']=[0,0]
     if python.exists():
-        folder=Path(root)/'data/avatars'/sid;folder.mkdir(parents=True,exist_ok=True)
+        folder=replay_folder(root, sid);folder.mkdir(parents=True,exist_ok=True)
         config_path=Path(root)/'runtime/accelerators.json'
         config_bytes=config_path.read_bytes() if config_path.exists() else b''
-        signature=hashlib.sha256(b'keyframes-v2'+config_bytes+(archive.folder/'index.jsonl').read_bytes()+json.dumps(rows,sort_keys=True).encode()).hexdigest()
+        signature=hashlib.sha256(b'keyframes-set1-v3'+config_bytes+(archive.folder/'index.jsonl').read_bytes()+json.dumps(rows,sort_keys=True).encode()).hexdigest()
         path=folder/'visual_keyframes.json';cached=json.loads(path.read_text()) if path.exists() else {}
         if cached.get('signature')!=signature:
             request=dict(signature=signature,rows=rows,anchors=[[archive.entries[side][i] for i in anchors[side]] for side in (0,1)])
             request_path=folder/'visual_request.json';request_path.write_text(json.dumps(request))
-            if status:status(1,'저장된 영상에서 손과 몸 관절을 추가로 검출하고 있어요.')
+            if status:status(1,'Detecting additional hand and body joints in the saved footage…')
             with (folder/'visual_keyframes.log').open('w') as log:
                 completed=subprocess.run([str(python),'-m','exercise_agent.visual_keyframes','--root',str(root),
                     '--session',sid,'--request',str(request_path),'--output',str(path)],cwd=root,
@@ -152,7 +153,7 @@ def enrich_rows(root,sid,rows,status=None,segmenter=None):
             chunk=entries[start:end+1];times=np.array([e['pts_ns']/1e9 for e in chunk])
             if (len(chunk)<3 or times[-1]-times[0]>3.5 or np.any(np.diff(times)<=0)
                 or np.any(np.diff(times)>.22) or len({(e['set'],e['epoch'],tuple(e['size'])) for e in chunk})!=1):continue
-            if status:status(2,f'원본 영상에서 손과 옷의 특징점을 추적하고 있어요. 카메라 {side+1}')
+            if status:status(2,f'Tracking hand and clothing features in the original footage from camera {side+1}')
             try:
                 masks=[mask(side,start),mask(side,end)]
                 if any(np.mean(m)<.01 or np.mean(m)>.85 for m in masks):continue
@@ -212,7 +213,7 @@ def enrich_rows(root,sid,rows,status=None,segmenter=None):
                 row.update(stereo=measured,camera_calibration=geometry.identifier);report['stereo_frames']+=1
         except (ValueError,cv2.error) as exc:report['errors'].append(str(exc)[:120])
     result.sort(key=lambda r:r['t']);report['errors']=report['errors'][:5]
-    folder=Path(root)/'data/avatars'/sid;folder.mkdir(parents=True,exist_ok=True)
+    folder=replay_folder(root, sid);folder.mkdir(parents=True,exist_ok=True)
     (folder/'visual_tracking.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     with (folder/'visual_observations.jsonl').open('w') as stream:
         for row in result:stream.write(json.dumps(row,allow_nan=False)+'\n')

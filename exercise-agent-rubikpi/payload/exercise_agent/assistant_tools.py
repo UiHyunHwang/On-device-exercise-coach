@@ -59,29 +59,29 @@ class Documents:
         name = Path(str(name).replace('\\', '/')).name[:120]
         suffix = Path(name).suffix.lower()
         if suffix not in ('.txt', '.md', '.pdf') or not 0 < len(raw) <= 2_000_000:
-            raise ValueError('2MB 이하의 PDF, TXT, MD 파일을 선택해 주세요.')
+            raise ValueError('Choose a PDF, TXT or Markdown file no larger than 2 MB.')
         if suffix == '.pdf':
             from pypdf import PdfReader
             try:
                 reader = PdfReader(io.BytesIO(raw))
                 if reader.is_encrypted or len(reader.pages) > 50:
-                    raise ValueError('암호가 없고 50쪽 이하인 PDF를 사용해 주세요.')
+                    raise ValueError('Use a PDF with up to 50 pages and no password protection.')
                 text = '\n'.join(f'[Page {i+1}]\n'+(page.extract_text() or '') for i, page in enumerate(reader.pages))
             except ValueError:
                 raise
             except Exception as error:
-                raise ValueError('PDF의 텍스트를 읽지 못했어요.') from error
+                raise ValueError('Could not read the text in this PDF.') from error
         else:
             try:
                 text = raw.decode('utf-8-sig')
             except UnicodeError as error:
-                raise ValueError('TXT와 MD는 UTF-8 형식으로 저장해 주세요.') from error
+                raise ValueError('Save TXT and Markdown files as UTF-8.') from error
         text = text.replace('\x00', '').strip()
         if not text or len(text) > 250_000:
-            raise ValueError('텍스트가 없거나 너무 긴 자료예요. 스캔 PDF는 텍스트 변환 후 올려 주세요.')
+            raise ValueError('The document is empty or too long. Convert scanned PDFs to searchable text before uploading.')
         with self.lock:
             if len(self.listing()) >= 30:
-                raise ValueError('참고 자료는 30개까지 보관할 수 있어요.')
+                raise ValueError('You can store up to 30 reference documents.')
             self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
             key = uuid.uuid4().hex
             atomic_json(self.folder/(key+'.json'), dict(id=key, name=name, text=text,
@@ -191,9 +191,9 @@ class AssistantTools:
                         'stereo_floor_used', 'stereo_depth_scope', 'floor_mode')
                 result = {k: data.get(k) for k in keys}
                 result.update(session_id=sid, frames=data.get('frames'),
-                    limitations='보정 적용은 모든 프레임의 직접 깊이 측정을 뜻하지 않습니다. 정확한 발 높이 측정값은 이 조회에 없습니다.')
+                    limitations='Depth was not measured directly in every frame. This record does not provide an exact foot height.')
                 if data.get('floor_mode')=='historical_prior_refined':
-                    result['floor_explanation']='이전 바닥 정보를 이번 발 관측으로 조정한 추정 바닥입니다. 이번 촬영에서 판으로 새로 측정한 바닥이 아닙니다.'
+                    result['floor_explanation']='The floor estimate combines an earlier floor reference with foot observations from this session. There was no new checkerboard measurement in this recording.'
                 return result
             if name == 'search_documents':
                 query = self.query(arguments)
@@ -204,7 +204,7 @@ class AssistantTools:
                 query = self.query(arguments)
                 key = os.environ.get('BRAVE_SEARCH_API_KEY')
                 if not key:
-                    return dict(available=False,error='웹 검색이 연결되지 않아 최신 정보를 확인할 수 없습니다.')
+                    return dict(available=False,error='Live web search is unavailable, so current facts could not be verified.')
                 response = requests.get('https://api.search.brave.com/res/v1/web/search', params={'q': query, 'count': 3},
                     headers={'X-Subscription-Token':key,'Accept':'application/json'}, timeout=(3, 8))
                 response.raise_for_status()

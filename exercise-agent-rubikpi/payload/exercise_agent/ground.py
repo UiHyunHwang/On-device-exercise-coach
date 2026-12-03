@@ -20,13 +20,13 @@ def floor_corners(gray):
 
 def solve_floor(geometry,pairs):
     from .stereo_calibration import object_points
-    if len(pairs)<8:raise ValueError('정지한 판을 8번 이상 확인해야 해요.')
+    if len(pairs)<8:raise ValueError('At least eight observations of the stationary board are required.')
     obj=object_points();normals=[];offsets=[];errors=[]
     for pair in pairs:
         ok,rv,tv=cv2.solvePnP(obj,np.asarray(pair[0],np.float32),geometry.K0,geometry.D0)
-        if not ok:raise ValueError('바닥판 위치를 계산하지 못했어요.')
+        if not ok:raise ValueError('Could not calculate the floor board position.')
         rot=cv2.Rodrigues(rv)[0];xyz=obj@rot.T+tv.ravel()
-        if np.min(xyz[:,2])<=0:raise ValueError('판이 카메라 앞에 보여야 해요.')
+        if np.min(xyz[:,2])<=0:raise ValueError('The board must be visible in front of the camera.')
         for i in (0,1):
             r=rot if i==0 else geometry.R@rot
             t=tv if i==0 else geometry.R@tv+geometry.T
@@ -41,10 +41,10 @@ def solve_floor(geometry,pairs):
              'normal_spread_deg':float(max(angles)),'height_spread_m':float(np.ptp(offsets)),
              'camera_height_m':d}
     if metrics['reprojection_p95_px']>2 or max(angles)>2 or np.ptp(offsets)>.02:
-        raise ValueError('판의 흔들림이나 좌우 위치 오차가 커요. 평평하게 놓고 다시 측정해 주세요.')
-    if not .2<d<2.5:raise ValueError('카메라와 바닥의 높이를 확인해 주세요. 판은 책상 대신 실제 바닥에 놓아야 해요.')
+        raise ValueError('The board moved or the two views disagreed. Lay it flat and measure again.')
+    if not .2<d<2.5:raise ValueError('Check the camera height above the floor. Place the board on the workout floor, not on a table.')
     x=np.array([1.,0,0]);x-=n*(x@n)
-    if np.linalg.norm(x)<.2:raise ValueError('카메라 방향을 확인해 주세요.')
+    if np.linalg.norm(x)<.2:raise ValueError('Check the camera orientation.')
     x/=np.linalg.norm(x);rotation=np.stack((x,n,np.cross(x,n)))
     result={'version':1,'calibration_id':geometry.identifier,'normal':n.tolist(),'offset_m':d,
             'camera_to_world':rotation.tolist(),'metrics':metrics,'samples':len(pairs),
@@ -67,10 +67,10 @@ def load_floor(path,calibration_id):
 class FloorCalibration:
     def __init__(self,root,stereo):
         self.root=Path(root);self.stereo=stereo;self.lock=threading.RLock();self.worker=None
-        self.state={'phase':'idle','count':0,'total':8,'message':'확인란을 선택하고 바닥 측정을 시작해 주세요.','result':None}
+        self.state={'phase':'idle','count':0,'total':8,'message':'Select the checkbox, then start measuring the floor.','result':None}
         if stereo.geometry:
             result=load_floor(self.root/'runtime/floor_calibration.json',stereo.geometry.identifier)
-            if result:self.state.update(phase='complete',count=8,result=result,message='저장된 바닥 기준을 사용해요. 카메라를 옮겼다면 다시 측정해 주세요.')
+            if result:self.state.update(phase='complete',count=8,result=result,message='Using the saved floor reference. Measure again if you moved a camera.')
 
     def status(self):
         with self.lock:return dict(self.state)
@@ -78,14 +78,14 @@ class FloorCalibration:
     def command(self,action,confirmed=False):
         with self.lock:
             if action=='cancel':
-                if self.state['phase']=='capturing':self.state.update(phase='idle',message='바닥 측정을 멈췄어요. 기존 기준은 보존됩니다.')
+                if self.state['phase']=='capturing':self.state.update(phase='idle',message='Floor measurement stopped. The previous reference is still available.')
             elif action=='start':
-                if not confirmed:raise ValueError('판이 실제 바닥에 평평하게 놓였는지 확인해 주세요.')
-                if self.stereo.geometry is None:raise ValueError('카메라 보정을 먼저 완료해야 해요.')
-                if self.worker and self.worker.is_alive():raise ValueError('바닥을 확인하고 있어요. 잠시 기다려 주세요.')
-                self.state.update(phase='capturing',count=0,message='판을 움직이지 마세요. 양쪽에서 칸을 찾고 있어요.')
+                if not confirmed:raise ValueError('Confirm that the board is lying flat on the workout floor.')
+                if self.stereo.geometry is None:raise ValueError('Complete camera calibration first.')
+                if self.worker and self.worker.is_alive():raise ValueError('Checking the floor. Please wait.')
+                self.state.update(phase='capturing',count=0,message='Keep the board still while both cameras locate its squares.')
                 self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
-            else:raise ValueError('지원하지 않는 바닥 측정 명령입니다.')
+            else:raise ValueError('Unsupported floor measurement command.')
             return self.status()
 
     def run(self):
@@ -96,7 +96,7 @@ class FloorCalibration:
             try:
                 left=self.stereo.camera.packet();right=self.stereo.right.nearest(left.get('pts_ns'),100) if left else None
                 if not left or not right or time.monotonic()-min(left['at'],right['at'])>.3:
-                    raise ValueError('두 카메라의 최신 영상을 기다리고 있어요.')
+                    raise ValueError('Waiting for fresh frames from both cameras…')
                 pts=(left['pts_ns'],right['pts_ns'])
                 if last_pts and any(a<=b for a,b in zip(pts,last_pts)):
                     time.sleep(.1);continue
@@ -104,12 +104,12 @@ class FloorCalibration:
                 for packet in (left,right):
                     gray=cv2.cvtColor(packet['frame'],cv2.COLOR_BGR2GRAY)
                     p=floor_corners(gray)
-                    if p is None:raise ValueError('판의 격자 검출을 기다리고 있어요. 양쪽 영상에서 판 전체와 무늬가 선명한지 확인해 주세요. 카메라는 움직이지 마세요.')
+                    if p is None:raise ValueError('Looking for the checkerboard grid. Keep the cameras fixed and make sure the entire pattern is clearly visible in both views.')
                     pair.append(p)
                 if anchor is None or max(distance(a,b) for a,b in zip(pair,anchor))>1.2:
                     anchor=pair;samples=[];first=time.monotonic()
                 samples.append(pair)
-                with self.lock:self.state.update(count=min(len(samples),8),message='좋아요. 판과 카메라를 그대로 유지해 주세요.')
+                with self.lock:self.state.update(count=min(len(samples),8),message='Keep the board and cameras still.')
                 if len(samples)>=8 and time.monotonic()-first>=3:
                     result=solve_floor(self.stereo.geometry,samples)
                     with self.lock:
@@ -117,7 +117,7 @@ class FloorCalibration:
                         atomic_json(self.root/'data/floor_calibration'/f"{result['id']}.json",result)
                         atomic_json(self.root/'runtime/floor_calibration.json',result)
                         self.stereo.floor=result
-                        self.state.update(phase='complete',count=8,result=result,message='바닥 기준 저장 완료. 판을 치우고 운동해도 돼요.')
+                        self.state.update(phase='complete',count=8,result=result,message='Floor reference saved. Remove the board and start your workout.')
                     return
             except (ValueError,cv2.error) as exc:
                 samples=[];anchor=None
@@ -125,8 +125,8 @@ class FloorCalibration:
                     if self.state['phase']!='capturing':return
                     self.state.update(count=0,message=str(exc))
             except Exception:
-                with self.lock:self.state.update(phase='error',message='바닥 측정 연결을 확인해 주세요. 기존 기준은 보존됩니다.')
+                with self.lock:self.state.update(phase='error',message='Check the floor measurement connection. The previous reference is still available.')
                 return
             time.sleep(.25)
         with self.lock:
-            if self.state['phase']=='capturing':self.state.update(phase='idle',message='시간이 지났어요. 판을 양쪽 화면에 놓은 뒤 다시 시작해 주세요.')
+            if self.state['phase']=='capturing':self.state.update(phase='idle',message='Measurement timed out. Place the board in both views and start again.')

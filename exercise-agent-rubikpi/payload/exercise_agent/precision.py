@@ -1,5 +1,6 @@
 """FP32 measurement, independent NPU screening, then FP32 confirmation if needed."""
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from .vision import Pose,TRIPLES,FLIP,angle
@@ -13,16 +14,24 @@ class PrecisionPose(Pose):
         self.validator=NPUPose(root,context);self.last_quality={}
         from .live_pose import fingerprint
         self.replay_identity=fingerprint(root,context);self.last_replay=None
-    def _flip_points(self,image,bbox):
-        tensor,center,scale=self.tensor(image,bbox)
+        self.validation_worker=ThreadPoolExecutor(max_workers=1,thread_name_prefix='pose-validator')
+    def _flip_points(self,tensor,center,scale):
         p,s=self.decode(self.session.run(None,{self.name:np.ascontiguousarray(tensor[:,:,:,::-1])}))
         p=p[FLIP];p[:,0]=self.size[0]-1-p[:,0]
         return p/np.array(self.size)*scale+center-scale/2,s[FLIP]
     def __call__(self,image,bbox):
         self.last_replay=None
-        started=time.monotonic();points,scores,_=super().__call__(image,bbox)
+        started=time.monotonic()
+        prepared=self.tensor(image,bbox)
+        validation_input=prepared if self.validator.size==self.size else self.validator.tensor(image,bbox)
+        validation=self.validation_worker.submit(self.validator.predict_tensor,*validation_input)
+        try:
+            points,scores=self.predict_tensor(*prepared)
+        finally:
+            # Join this frame even on failure; never queue validation of an older frame.
+            check,cs=validation.result()
         original_scores=scores.copy()
-        check,cs,_=self.validator(image,bbox);scores=scores.copy();quality={};suspects=[]
+        scores=scores.copy();quality={};suspects=[]
         for key,ids in TRIPLES.items():
             ids=list(ids);a,b=angle(*points[ids]),angle(*check[ids]);difference=abs(a-b) if a is not None and b is not None else 180.
             suspect=bool(min(scores[ids])>=.35 and min(cs[ids])>=.35 and difference>15)
@@ -33,7 +42,7 @@ class PrecisionPose(Pose):
         suspect_points=(distance>20)&(scores>=.35)&(cs>=.35)
         if suspects or suspect_points.any():
             # A lower-accuracy validator alone must not suppress an accurate result.
-            confirmed,fs=self._flip_points(image,bbox)
+            confirmed,fs=self._flip_points(*prepared)
             for key in suspects:
                 ids=list(TRIPLES[key]);a,b=angle(*points[ids]),angle(*confirmed[ids]);difference=abs(a-b) if a is not None and b is not None else 180.
                 consistent=bool(difference<=12 and min(fs[ids])>=.35)
@@ -46,4 +55,6 @@ class PrecisionPose(Pose):
             self.last_replay=dict(model_identity=self.replay_identity,bbox=np.asarray(bbox).tolist(),
                 points=points.tolist(),scores=scores.tolist(),fast_points=check.tolist(),fast_scores=cs.tolist())
         return points,scores.astype(np.float32),(time.monotonic()-started)*1000
-    def close(self):self.validator.close()
+    def close(self):
+        self.validation_worker.shutdown(wait=True)
+        self.validator.close()

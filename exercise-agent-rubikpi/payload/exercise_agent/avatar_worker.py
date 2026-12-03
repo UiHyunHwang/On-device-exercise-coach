@@ -1,6 +1,7 @@
 """Offline CPU reconstruction. Run only with .avatar-venv on Rubik Pi."""
 import argparse, json, os, resource, sys, time
 from pathlib import Path
+from .avatar import replay_folder, replay_set
 import numpy as np
 from .avatar import atomic_json
 
@@ -141,7 +142,7 @@ def run(root,sid):
     import cv2
     cv2.setNumThreads(2)
     os.nice(10)
-    folder=root/'data/avatars'/sid;started=time.monotonic()
+    folder=replay_folder(root, sid);started=time.monotonic()
     timings={};stage_started=started
     def mark(name):
         nonlocal stage_started
@@ -164,10 +165,10 @@ def run(root,sid):
         preview,style=add_style(model,preview,{})
         np.savez_compressed(folder/'replay.tmp.npz',**preview)
         (folder/'replay.tmp.npz').replace(folder/'replay.npz')
-        atomic_json(folder/'status.json',{'state':'ready','message':'아바타가 준비됐어요.','frames':1,'times':[0.],
+        atomic_json(folder/'status.json',{'state':'ready','message':'Your avatar is ready.','frames':1,'times':[0.],
             'sets':[0],'segments':[0],'reliable':[True],'events':[],'style_note':style['style_note'],'render_style':style['render_style'],
             'profile':{'height_cm':profile.get('height_cm',170),'personalized':fit['personalized'],'fit':fit},
-            'note':('정면·측면 측정으로 맞춘 추정 체형입니다. 옷과 카메라 원근에 영향을 받으며 얼굴·머리카락은 개인화하지 않습니다. ' if fit['personalized'] else '입력한 키에 맞춘 기본 체형입니다. ')+' '.join(fit['warnings']),
+            'note':('Body shape is estimated from the front and side measurements. Clothing and perspective can affect the fit. The face and hair are generic. ' if fit['personalized'] else 'The default body shape is scaled to your height. ')+' '.join(fit['warnings']),
             'processing_seconds':round(time.monotonic()-started,2)})
         return
     from .avatar import load_pose_rows
@@ -176,7 +177,7 @@ def run(root,sid):
     rows,visual_tracking=enrich_rows(root,sid,rows,status)
     mark('image_analysis')
     groups=segments(rows)
-    if not groups:raise ValueError('연속된 관절 기록이 충분하지 않습니다.')
+    if not groups:raise ValueError('Too few consecutive joint observations.')
     summary=json.loads((root/'data/sessions'/f'{sid}.json').read_text())
     sys.path.insert(0,str(root/'vendor/MotionBERT'))
     from lib.model.DSTformer import DSTformer
@@ -249,9 +250,9 @@ def run(root,sid):
             vertices.extend(vv.astype(np.float16));poses.extend(pp);times.extend(grid[start:end]);errors.extend(ee)
             sets.extend([g[0]['set']]*(end-start));segment_ids.extend([gi]*(end-start))
             projection_errors.extend(pe)
-            status(10+round(65*len(times)/total),f'{len(times)} / {total} 프레임의 자세를 맞추고 있어요.')
+            status(10+round(65*len(times)/total),f'{len(times)} / {total} frames: fitting the pose…')
     mark('pose_fitting')
-    if not np.isfinite(vertices).all():raise ValueError('3D 계산에서 유효하지 않은 값이 발생했습니다.')
+    if not np.isfinite(vertices).all():raise ValueError('The 3D calculation produced an invalid value.')
     root_stereo_fraction=float(np.mean(np.asarray(stereo_counts)>=6))
     stereo_counts=np.maximum(stereo_counts,partial_counts).tolist()
     data=dict(vertices=np.array(vertices),faces=model.faces.numpy(),times=np.array(times),
@@ -259,8 +260,8 @@ def run(root,sid):
     data.update(body_scale=np.array(physical_scale),camera_roots_m=np.array(camera_roots),ground_supported=np.array(ground_support))
     if floor:
         data.update(floor_rotation=np.asarray(floor['camera_to_world']),floor_offset_m=np.array(floor['offset_m']),world_origin=np.asarray(world_origin if world_origin is not None else [0.,0.,0.]))
-    metadata={'state':'ready','message':'3D 복기가 준비됐어요.','frames':len(times),'times':times,'sets':sets,
-              'segments':segment_ids,'reliable':reliable,'events':summary.get('events',[]),
+    metadata={'state':'ready','message':'Your 3D replay is ready.','frames':len(times),'times':times,'sets':sets,
+              'segments':segment_ids,'reliable':reliable,'events':[event for event in summary.get('events', []) if event.get('set', 1) == replay_set()],
               'processing_seconds':round(time.monotonic()-started,2),'fit_error_cm':round(float(np.mean(errors))*100,2),
               'peak_rss_mb':round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,1),
               'projection_error_ratio':round(float(np.mean(projection_errors)),4),
@@ -275,22 +276,22 @@ def run(root,sid):
               'contact_prior':'stationary initial feet, released on heel movement; uncalibrated ground',
               'input_sampling':'original timestamps for schema v2; 5 Hz for legacy',
               'model':'MHR LOD3','profile':{'height_cm':profile.get('height_cm',170),'personalized':fit['personalized'],'fit':fit},
-              'note':'단일 카메라 기반의 골반 중심 3D 추정입니다. 얼굴·발 관측이 부족한 구간은 기본 자세와 연속성으로 보완하므로 실제 방향과 다를 수 있습니다. 얼굴 외형·옷·손가락과 실제 이동 경로는 복원하지 않습니다. 관측이 부족한 구간은 상태 문구로 표시합니다.'}
+              'note':'This single-camera 3D estimate is centered on the pelvis. Where face or foot tracking is weak, the replay infers orientation from a default pose and nearby frames. Status messages mark these intervals. Facial appearance, clothing, finger movements and the actual path through the room are not reconstructed.'}
     if any(stereo_counts):
-        metadata['note']='두 카메라의 보정값으로 검증된 관절 깊이를 반영한 골반 중심 복기입니다. 좌우 대응이 부족한 관절은 단일 영상 추정으로 보완합니다. 바닥과 촬영 시각의 정밀 검증은 아직 완료되지 않았습니다. 얼굴 외형·옷·손가락과 실제 이동 경로는 복원하지 않습니다.'
+        metadata['note']='This pelvis-centered replay uses joint depths verified by both calibrated cameras. Single-view estimates fill gaps in stereo matches. Floor position and capture timing still need verification. Facial appearance, clothing, finger movements and the actual path through the room are not reconstructed.'
     if any(partial_counts):
-        metadata['note']='양쪽에서 확인된 관절 깊이로 몸 자세를 보정한 복기입니다. 가려진 골반·관절과 체형은 모델 추정이며 측정값이 아닙니다. 바닥 기준이 없는 구간은 골반 중심으로 표시합니다. 얼굴·옷은 복원하지 않습니다.'
+        metadata['note']='The replay uses joint depths confirmed in both views. The model estimates hidden joints, the pelvis and body shape. Frames without a floor reference are centered on the pelvis. Facial appearance and clothing are not reconstructed.'
     if any(ground_support):
         metadata['contact_prior']='measured floor; contact only when observed heel/toes are low and stationary'
-        metadata['note']='두 영상에 몸·목·발을 함께 맞춘 복기입니다. 관측이 충분한 구간은 측정한 바닥과 골반 위치를 사용합니다. 가려진 관절과 관측이 끊긴 구간은 추정으로 보완하며 정확도 검증이 필요합니다. 얼굴 외형·옷은 복원하지 않습니다.'
+        metadata['note']='The body, neck and feet are fitted to both views. Where observations allow, the replay uses the measured floor and pelvis position. Hidden joints and gaps are estimated and still need accuracy checks. Facial appearance and clothing are not reconstructed.'
     from .replay_quality import enhance
     metadata['visual_tracking']=visual_tracking
     if summary['counter']['rules']['exercise']=='squat':
-        status(78,'발 접촉과 몸의 움직임을 보정하고 있어요.')
+        status(78,'Refining foot contact and body movement…')
         from .motion_continuity import naturalize
         data,metadata=naturalize(model,data,metadata,rows,calibration)
         mark('contact_refinement')
-        status(84,'어깨와 손 관절을 영상에 맞추고 있어요.')
+        status(84,'Fitting shoulders and hand joints to the footage…')
         from .upperbody_fit import refine_upperbody
         # Small FK operations are faster without intra-op synchronization.
         torch.set_num_threads(1)
@@ -298,16 +299,16 @@ def run(root,sid):
         finally:torch.set_num_threads(2)
         mark('upperbody_refinement')
     if 'presentation_rotation' in data:
-        status(90,'영상 윤곽과 손의 연결을 확인하고 있어요.')
+        status(90,'Checking body outlines and hand alignment…')
         from .image_refine import refine_images
         torch.set_num_threads(1)
         try:data,metadata=refine_images(root,sid,model,data,metadata,rows,calibration)
         finally:torch.set_num_threads(2)
         mark('image_refinement')
-    status(94,'관절 사이의 움직임을 부드럽게 연결하고 있어요.')
+    status(94,'Smoothing movement between joint observations…')
     data,metadata=enhance(model,data,metadata)
     mark('interpolation')
-    status(97,'체형을 반영하고 복기 파일을 준비하고 있어요.')
+    status(97,'Applying body measurements and preparing the replay file…')
     from .avatar_style import add_pose_surface
     data,metadata=add_pose_surface(root,model,data,metadata)
     from .avatar_appearance import apply_appearance
@@ -319,8 +320,8 @@ def run(root,sid):
         data,metadata=add_diagnostics(model,data,metadata,rows)
     mark('appearance')
     if sum(visual_tracking['tracked_frames']):
-        metadata['note']+=' 저장된 영상의 손 관절과 몸 주변 특징점을 앞뒤로 추적해 반영했습니다. 가려진 부위는 여전히 추정입니다.'
-    status(99,'완성된 복기를 저장하고 있어요.')
+        metadata['note']+=' Hand joints and nearby body features were tracked backward and forward through the saved footage. Hidden regions are still estimated.'
+    status(99,'Saving the finished replay…')
     np.savez_compressed(folder/'replay.tmp.npz',**data)
     (folder/'replay.tmp.npz').replace(folder/'replay.npz')
     mark('save');metadata['stage_seconds']=timings

@@ -15,17 +15,20 @@ if [[ ! -f state/.initialized ]]; then
   cp -a seed-runtime/. state/runtime/
   touch state/.initialized
 fi
-installed=$(sudo docker image inspect -f '{{.Id}}' exercise-agent:rubikpi-20261129 2>/dev/null || true)
-expected=$(cat image-id.txt 2>/dev/null || true)
-if [[ -z "$installed" || ( -n "$expected" && "$installed" != "$expected" ) ]]; then
-  if [[ -f image.tar ]]; then sudo docker load -i image.tar
-  else sudo docker build -t exercise-agent:rubikpi-20261129 .
+# Docker's containerd store reports the manifest digest, the classic store the config digest.
+tag=exercise-agent:rubikpi-20261129
+manifest_id=$(cat image-id.txt)
+config_id=$(cat image-config-id.txt)
+matches_image() {
+  local current
+  current=$(sudo docker image inspect -f '{{.Id}}' "$tag" 2>/dev/null) || return 1
+  [[ "$current" == "$manifest_id" || "$current" == "$config_id" ]]
+}
+if ! matches_image; then
+  sudo docker load -i image.tar
+  if ! matches_image; then
+    echo 'Loaded image ID differs from both release digests.' >&2
+    exit 1
   fi
 fi
-if [[ -n "$expected" ]]; then
-  [[ $(sudo docker image inspect -f '{{.Id}}' exercise-agent:rubikpi-20261129) == "$expected" ]] || {
-    echo 'Image ID differs from the validated release.'; exit 1;
-  }
-fi
-echo 'Prepared. Next: sudo python3 install_camera.py, then ./run.sh up -d'
-echo 'The saved stereo calibration is retained. The old floor plane is archived, not activated.'
+echo 'Prepared. Next: install the host camera, then start the session as described in the manual.'

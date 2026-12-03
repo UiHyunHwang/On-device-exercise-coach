@@ -76,8 +76,7 @@ class Pose:
                 if 1<x<w-1 and 1<y<h-1:
                     pts[j]+=.25*np.sign([hm[j,y,x+1]-hm[j,y,x-1],hm[j,y+1,x]-hm[j,y-1,x]])
         return pts*np.array(self.size)/[w,h],flat.max(-1)
-    def __call__(self,image,bbox):
-        started=time.monotonic();tensor,center,scale=self.tensor(image,bbox)
+    def predict_tensor(self,tensor,center,scale):
         outputs=self.session.run(None,{self.name:tensor})
         pts,scores=self.decode(outputs)
         if self.flip:
@@ -85,7 +84,12 @@ class Pose:
             fp,fs=self.decode(flipped);fp=fp[FLIP];fs=fs[FLIP];fp[:,0]=self.size[0]-1-fp[:,0]
             pts=(pts+fp)/2;scores=np.minimum(scores,fs)
         pts=pts/np.array(self.size)*scale+center-scale/2
-        return pts.astype(np.float32),scores.astype(np.float32),(time.monotonic()-started)*1000
+        return pts.astype(np.float32),scores.astype(np.float32)
+
+    def __call__(self,image,bbox):
+        started=time.monotonic()
+        points,scores=self.predict_tensor(*self.tensor(image,bbox))
+        return points,scores,(time.monotonic()-started)*1000
 
 class Detector:
     def __init__(self,path,threads=2):

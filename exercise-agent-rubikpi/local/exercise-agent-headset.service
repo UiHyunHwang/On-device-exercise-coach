@@ -1,0 +1,11 @@
+[Unit]
+Description=Rubik Pi headset button for the English coach
+Requires=exercise-agent-voice.socket
+After=exercise-agent-voice.socket
+ConditionPathExists=/dev/input/by-path/platform-sound-event
+
+[Service]
+WorkingDirectory=%h/final_project
+ExecStart=/usr/bin/taskset -c 6-7 /usr/bin/python3 -m stt_and_tts.headset_button
+Nice=8
+NoNewPrivileges=yes

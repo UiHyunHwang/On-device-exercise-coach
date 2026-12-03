@@ -22,3 +22,10 @@ __pycache__/
 /peripheral/audio_workspace/
 /peripheral/*.wav
 /peripheral/stt/tools/
+
+# Offline handoff, raw footage and board-local media
+/submission/*
+!/submission/quantization-results/
+/sounds/
+/rubikpi-board-source.zip
+/readme

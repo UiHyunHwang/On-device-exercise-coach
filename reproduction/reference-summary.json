@@ -1,0 +1,56 @@
+{
+  "workouts": {
+    "squat": {
+      "sessions": 10,
+      "completed": 6,
+      "count": 38,
+      "good": 34,
+      "invalid": 1
+    },
+    "pushup": {
+      "sessions": 4,
+      "completed": 3,
+      "count": 17,
+      "good": 15,
+      "invalid": 3
+    }
+  },
+  "ready_replays": [
+    {
+      "frames": 304,
+      "seconds": 41.12,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 452,
+      "seconds": 53.17,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 457,
+      "seconds": 61.88,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 460,
+      "seconds": 49.45,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 744,
+      "seconds": 153.95,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 910,
+      "seconds": 86.08,
+      "stereo_body_used": false
+    },
+    {
+      "frames": 1169,
+      "seconds": 116.38,
+      "stereo_body_used": false
+    }
+  ],
+  "median_seconds": 61.88
+}

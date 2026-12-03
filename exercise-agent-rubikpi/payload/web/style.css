@@ -22,13 +22,13 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Preview-only framing keeps source pixels and inference geometry intact. */
-.camera-stage #preview{transform-origin:0 0;will-change:transform}
-.framing-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid #3a4433;color:#b8c3b0;font-size:10px}
-#autoFrame{border:1px solid #65715b;background:transparent;color:#e0e6da;border-radius:3px;padding:6px 9px;font-size:10px;white-space:nowrap}
-#autoFrame[aria-pressed="true"]{background:#3e4838}
-#autoFrameToggle{margin-left:7px;color:#b8c3b0}
-#framingStatus{text-align:right;line-height:1.6}
-@media(max-width:480px){.framing-toolbar{padding:9px 10px;font-size:9px}#autoFrame{font-size:9px}}
+
+
+
+
+
+
+
 
 /* Avatar registration and on-board rendered workout review. */
 .avatar-profile{margin-top:24px;padding:22px;border:1px solid var(--line,#deded6);border-radius:16px;background:#fff}
@@ -70,7 +70,7 @@ main[data-mode="workout"]{padding-top:18px}
 .camera-toolbar,.segmented button{font-size:13px}
 #cameraPlaceholder{font-size:14px}
 #fps{font-size:11px}
-.framing-toolbar,#autoFrame{font-size:12px}
+
 #trackingMessage{font-size:14px;line-height:1.65}
 .tracking-bar{padding:11px 14px}
 .controls{flex-wrap:wrap}
@@ -100,7 +100,7 @@ main[data-mode="workout"]{padding-top:18px}
 @media(min-width:981px) and (max-width:1150px){.workout-grid{grid-template-columns:minmax(0,1fr) 245px;gap:18px}.count-card,.angle-card{padding:18px}.count-breakdown div>span{font-size:14px}}
 @media(max-width:980px){.workout-grid{grid-template-columns:minmax(0,1fr)}.camera-stage{width:96%;margin-inline:auto}.count-value strong{font-size:84px}}
 @media(max-width:760px){.tab{font-size:13px}.breadcrumb,.connection{font-size:11px}.shell:has(main[data-mode="workout"]) .topbar{height:48px}main[data-mode="workout"]{padding-top:16px}.workout-progress{gap:6px;padding:10px 14px}.workout-title h1{font-size:26px}.chat-status{font-size:11px}}
-@media(max-width:480px){.exercise-description{font-size:11px;max-width:150px}.metric-label{font-size:15px}.count-card,.angle-card{padding:16px 12px}.count-value strong{font-size:76px}.count-value{gap:6px}.count-value>span{font-size:17px}.count-breakdown{flex-direction:column;gap:8px}.count-breakdown div{display:flex;justify-content:space-between;align-items:center}.count-breakdown b{margin:0;font-size:21px}.count-breakdown div>span{font-size:14px}.angle-card>strong{font-size:38px}.camera-state{font-size:11px}.segmented button{font-size:12px;padding:7px 8px}.framing-toolbar,#autoFrame{font-size:11px}.framing-toolbar{flex-wrap:wrap}#trackingMessage{font-size:13px}.secondary,.text-button{font-size:13px}.coach-identity h2{font-size:21px}.message{font-size:15px}.chat-header{gap:10px}.chat-note{font-size:11px}}
+@media(max-width:480px){.exercise-description{font-size:11px;max-width:150px}.metric-label{font-size:15px}.count-card,.angle-card{padding:16px 12px}.count-value strong{font-size:76px}.count-value{gap:6px}.count-value>span{font-size:17px}.count-breakdown{flex-direction:column;gap:8px}.count-breakdown div{display:flex;justify-content:space-between;align-items:center}.count-breakdown b{margin:0;font-size:21px}.count-breakdown div>span{font-size:14px}.angle-card>strong{font-size:38px}.camera-state{font-size:11px}.segmented button{font-size:12px;padding:7px 8px}#trackingMessage{font-size:13px}.secondary,.text-button{font-size:13px}.coach-identity h2{font-size:21px}.message{font-size:15px}.chat-header{gap:10px}.chat-note{font-size:11px}}
 
 @media(min-width:981px){.workout-grid{row-gap:0;align-items:stretch}.workout-main{display:contents}.camera-card{grid-column:1;grid-row:1}.session-stats{grid-column:2;grid-row:1;display:flex;flex-direction:column}.session-stats .angle-card{flex:1}.controls{grid-column:1;grid-row:2}}
 

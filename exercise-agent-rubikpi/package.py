@@ -13,7 +13,7 @@ members = ['Dockerfile', '.dockerignore', 'compose.yaml', 'container_app.py', 's
            'AGENT_PROMPT.txt', 'README.txt', 'package.py', 'licenses', 'payload', 'models',
            'seed-runtime', 'calibration-archive', 'camera', 'source-packages.txt',
            'source-environment.json', 'venv-lock.txt', 'avatar-venv-lock.txt',
-           'llm-model-manifest.json', 'validation.json', 'image.tar', 'image-id.txt']
+           'llm-model-manifest.json', 'validation.json', 'image.tar', 'image-id.txt', 'image-config-id.txt']
 image_id = subprocess.check_output(['sudo', 'docker', 'image', 'inspect',
                 '-f', '{{.Id}}', 'exercise-agent:rubikpi-20261129'], text=True).strip()
 (ROOT/'image-id.txt').write_text(image_id+'\n')

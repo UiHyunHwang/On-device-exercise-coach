@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from .avatar import replay_folder, replay_set
 import cv2
 import numpy as np
 from .avatar import atomic_json, identifier
@@ -227,10 +228,10 @@ def fit_segment(body, lift, data, ids, calibration, scale, torch):
             loss += .3*(foot_velocity.square().sum(-1)*contact_t[1:]*contact_t[:-1]).mean()
         optimizer.zero_grad()
         if not torch.isfinite(loss):
-            raise ValueError('자세 적합 계산이 안정적이지 않아 결과를 저장하지 않았어요.')
+            raise ValueError('The pose fit was unstable, so the result was not saved.')
         loss.backward()
         if not torch.isfinite(parameters.grad).all() or not torch.isfinite(translation.grad).all():
-            raise ValueError('관절 회전 계산을 확인해야 해요.')
+            raise ValueError('Check the joint rotation calculation.')
         torch.nn.utils.clip_grad_norm_([parameters, translation, floor_level], 4.)
         optimizer.step()
         with torch.no_grad():
@@ -258,7 +259,7 @@ def material(body):
 def run(root, sid, output=None, reuse_observations=False):
     import torch
     root = Path(root).resolve()
-    output = Path(output) if output else root/'data/avatars'/sid
+    output = Path(output) if output else replay_folder(root, sid)
     output.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
     stages = {}
@@ -270,7 +271,7 @@ def run(root, sid, output=None, reuse_observations=False):
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
     cv2.setNumThreads(2)
-    status(1, '보드에서 저장된 두 영상을 분석하고 있어요.')
+    status(1, 'Analyzing both recorded views on the board…')
     if not reuse_observations:
         with (output/'observations.log').open('w') as log:
             subprocess.run([str(root/'.venv/bin/python'), '-m', 'exercise_agent.smplx_observations',
@@ -279,10 +280,14 @@ def run(root, sid, output=None, reuse_observations=False):
                 env={**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'})
     stages['observations'] = time.monotonic()-started
     data = dict(np.load(output/'observations.npz', allow_pickle=False))
+    selected = data['set'] == replay_set()
+    if not np.any(selected):
+        raise ValueError(f'No joint observations are available for set {replay_set()}.')
+    data = {key: values[selected] for key, values in data.items()}
     observations = json.loads((output/'observations.json').read_text())
     cal = json.loads((output/'calibration.json').read_text())
     calibration = cal['data']
-    profile_path = root/'data/avatars'/sid/'profile.json'
+    profile_path = replay_folder(root, sid)/'profile.json'
     if not profile_path.exists():
         profile_path = root/'data/avatars/profile.json'
     profile = json.loads(profile_path.read_text()) if profile_path.exists() else {'height_cm': 170}
@@ -315,11 +320,11 @@ def run(root, sid, output=None, reuse_observations=False):
     stages['models'] = time.monotonic()-mark
     groups = group_indices(data)
     if not groups:
-        raise ValueError('연속된 운동 관측이 부족해요.')
+        raise ValueError('Too few consecutive workout observations.')
     all_poses, all_trans, all_times, all_sets, all_groups, all_source, all_masks, fit_errors = [], [], [], [], [], [], [], []
     mark = time.monotonic()
     for group, ids in enumerate(groups):
-        status(45+int(35*group/len(groups)), f'관절과 스테레오 관측에 몸을 맞추고 있어요. {group+1}/{len(groups)}')
+        status(45+int(35*group/len(groups)), f'Fitting the body to joint and stereo observations: {group+1}/{len(groups)}')
         poses, trans, errors, stereo = fit_segment(marker_body, lift, data, ids, calibration, scale, torch)
         t = data['t'][ids]
         display = np.linspace(t[0], t[-1], int(round((t[-1]-t[0])*25))+1)
@@ -338,7 +343,7 @@ def run(root, sid, output=None, reuse_observations=False):
     source = np.asarray(all_source)
     masks = np.concatenate(all_masks)
     errors = np.concatenate(fit_errors)
-    status(86, '사람 형상을 만들고 움직임을 연결하고 있어요.')
+    status(86, 'Building the body model and linking movements…')
     mark = time.monotonic()
     vertices, joints = [], []
     with torch.inference_mode():
@@ -348,7 +353,7 @@ def run(root, sid, output=None, reuse_observations=False):
             joints.append(result['joints'].numpy()*scale+trans[start:start+24, None])
     vertices, joints = np.concatenate(vertices), np.concatenate(joints)
     if not all(np.isfinite(x).all() for x in (vertices, joints, poses, trans, errors)):
-        raise ValueError('유효하지 않은 복기 결과를 저장하지 않았어요.')
+        raise ValueError('The replay contained invalid data and was not saved.')
     floor = None
     if cal['identifier'] and observations.get('floor_id'):
         from .ground import load_floor
@@ -390,8 +395,8 @@ def run(root, sid, output=None, reuse_observations=False):
     reliable = ((data['scores'][source, 0, 5:17] > .55).sum(1) >= 8)&(np.median(errors, axis=1) < 25)
     stages['mesh_and_projection'] = time.monotonic()-mark
     summary = json.loads((root/'data/sessions'/f'{sid}.json').read_text())
-    events = summary.get('events', [])
-    metadata = dict(state='ready', message='보드에서 SMPL-X 복기를 완성했어요.', backend='board_smplx_stereo',
+    events = [event for event in summary.get('events', []) if event.get('set', 1) == replay_set()]
+    metadata = dict(state='ready', message='The SMPL-X replay is ready.', backend='board_smplx_stereo',
         model='SMPL-X', inference_device='Rubik Pi', pc_inference_used=False, frames=len(times), times=times.tolist(),
         sets=all_sets, segments=all_groups, reliable=reliable.tolist(), events=events, source_session=sid,
         source_frames=len(data['t']), display_fps=25, replay_file='replay-board-smplx.npz',
@@ -401,10 +406,10 @@ def run(root, sid, output=None, reuse_observations=False):
         profile=dict(height_cm=profile.get('height_cm', 170), personalized=False),
         visual_tracking=observations, image_comparison=True, image_projection='calibrated_perspective' if calibration else 'estimated_perspective',
         calibration_id=cal['identifier'], floor_id=floor['id'] if floor else None,
-        note='두 영상의 관절과 움직임을 보드에서 분석한 복기입니다. 스테레오 조건을 통과한 관절만 깊이 보정에 사용합니다. 가려진 관절·손가락·체형은 추정이며 실제 얼굴과 옷은 복원하지 않습니다.',
-        style_note='측정한 바닥을 사용합니다.' if floor else '바닥 높이와 방향은 자세에서 추정했습니다.',
+        note='The board analyzed joints and movement in both views. Only joints that passed stereo checks were used for depth correction. Hidden joints, fingers and body shape are estimated. Facial appearance and clothing are not reconstructed.',
+        style_note='The replay uses the measured floor.' if floor else 'Floor height and orientation were estimated from the pose.',
         mean_observed_error_px=float(errors.mean()), stage_seconds=stages)
-    status(97, '완성된 복기를 저장하고 있어요.')
+    status(97, 'Saving the finished replay…')
     mark = time.monotonic()
     np.savez(output/'replay-board-smplx.tmp.npz', vertices=displayed.astype(np.float16), faces=body.faces.astype(np.int32),
         times=times, reliable=reliable, vertex_material=material(body), pose_rotvecs=poses.astype(np.float32),

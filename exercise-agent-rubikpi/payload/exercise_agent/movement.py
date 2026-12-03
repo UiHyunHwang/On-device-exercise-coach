@@ -13,7 +13,7 @@ class Rules:
     departure: float = 150.
 
 def rules(exercise):
-    if exercise not in ('squat','pushup'): raise ValueError('지원하지 않는 운동입니다.')
+    if exercise not in ('squat','pushup'): raise ValueError('Unsupported exercise.')
     return Rules(exercise,135. if exercise=='squat' else 130.,100.)
 
 class OneEuro:
@@ -98,34 +98,66 @@ class Movement:
         self.counter=Counter(exercise);self.filter=OneEuro();self.side=None;self.last_raw=None;self.last_at=None;self.occluded=False
     def missing(self):
         self.counter.missing();self.filter.reset();self.side=None;self.last_raw=self.last_at=None;self.occluded=False
-    def briefly_missing(self,at):
-        if self.last_at is None or not 0<at-self.last_at<=.45:
+    def briefly_missing(self,at,max_gap):
+        if self.last_at is None or not 0<at-self.last_at<=max_gap:
             self.missing();return
         self.occluded=True
         self.counter.low_since=self.counter.target_since=self.counter.top_since=None
         self.counter.last_value=None
     def process(self,points,scores,at,shape,counting=True):
-        if self.occluded and (self.last_at is None or at-self.last_at>.45):self.missing()
+        # Preserve an observed descent across short tracking gaps. Dwell times must
+        # restart on fresh measurements. Setup retains the shorter occlusion window.
+        max_gap = .8 if counting else .45
+        if self.occluded and (self.last_at is None or at-self.last_at>max_gap):self.missing()
         group='knee' if self.counter.rules.exercise=='squat' else 'elbow'
+        pushup_setup = group == 'elbow' and not counting
+        h,w=shape[:2]
+
+        def visible_arm_or_leg(side):
+            ids = list(TRIPLES[side+'_'+group])
+            p = points[ids]
+            return (np.all(scores[ids] >= .35) and np.isfinite(p).all()
+                    and min(np.linalg.norm(p[0]-p[1]), np.linalg.norm(p[2]-p[1])) >= 20
+                    and np.all((p[:,0]>=3)&(p[:,0]<w-3)&(p[:,1]>=3)&(p[:,1]<h-3)))
+
+        if pushup_setup:
+            candidates = []
+            for side, shoulder, hip in [('left',5,11), ('right',6,12)]:
+                if not visible_arm_or_leg(side):
+                    continue
+                arm_score = min(scores[list(TRIPLES[side+'_elbow'])])
+                torso = points[hip] - points[shoulder]
+                length = np.linalg.norm(torso)
+                usable = scores[hip] >= .35 and length >= 35 and abs(torso[0]) >= .55*length
+                candidates.append((usable, side == self.side, arm_score, side))
+            if candidates:
+                side = max(candidates)[-1]
+                if self.side != side:
+                    self.missing()
+                    self.side = side
         if self.side is None:
             self.side=max(('left','right'),key=lambda side:float(np.min(scores[list(TRIPLES[side+'_'+group])])))
         ids=list(TRIPLES[self.side+'_'+group]);p=points[ids]
-        valid=np.all(scores[ids]>=.35) and np.isfinite(p).all()
-        valid=valid and min(np.linalg.norm(p[0]-p[1]),np.linalg.norm(p[2]-p[1]))>=20
-        h,w=shape[:2];valid=valid and np.all((p[:,0]>=3)&(p[:,0]<w-3)&(p[:,1]>=3)&(p[:,1]<h-3))
-        if not valid:
-            self.briefly_missing(at);return {'valid':False,'message':'관절이 잘 보이지 않아요. 측면에서 전신이 나오게 조정해 주세요.'},None
+        if not visible_arm_or_leg(self.side):
+            self.briefly_missing(at,max_gap)
+            if pushup_setup:
+                return {'valid':False,'arm_occluded':True,'message':'Keep one shoulder, elbow and wrist in view, including the hand on the floor. Move closer if your arm looks small.'},None
+            return {'valid':False,'message':'I can’t see your joints clearly. Make sure your whole body is visible from the side.'},None
         shoulder,hip=(5,11) if self.side=='left' else (6,12)
         torso=points[hip]-points[shoulder];length=np.linalg.norm(torso)
         posture_ok=min(scores[shoulder],scores[hip])>=.35 and length>=35
         if self.counter.rules.exercise=='pushup':
             posture_ok=posture_ok and abs(torso[0])/max(length,1)>=.55
-            instruction='몸통을 바닥과 나란히 하고 측면에서 팔굽혀펴기 준비 자세를 보여 주세요.'
+            instruction='Show your push-up starting position from the side, with your torso parallel to the floor.'
         else:
             posture_ok=posture_ok and torso[1]>20
-            instruction='카메라를 고정한 채 몸을 옆으로 돌려 서 있는 자세를 보여 주세요.'
+            instruction='Keep the camera still. Turn sideways and stand upright.'
         if not posture_ok:
-            self.missing();return {'valid':False,'message':instruction},None
+            if counting and min(scores[shoulder],scores[hip]) < .35:
+                self.briefly_missing(at,max_gap)
+            else:
+                self.missing()
+            return {'valid':False,'message':instruction},None
         raw=angle(*p)
         # Torso foreshortening during a squat can look like a frontal turn.
         # Keep the side view confirmed at the top until the knee straightens.
@@ -135,13 +167,13 @@ class Movement:
             shoulder_width=abs(points[5,0]-points[6,0])/max(length,1)
             hip_width=abs(points[11,0]-points[12,0])/max(length,1)
             if shoulder_width>.65 and hip_width>.4:
-                self.missing();return {'valid':False,'message':'정면에서는 관절각이 왜곡돼요. 카메라는 고정하고 몸을 옆으로 돌려 주세요.'},None
+                self.missing();return {'valid':False,'message':'Turn sideways so I can measure your joint angle.'},None
         if self.last_at is not None and at-self.last_at<.8 and abs(raw-self.last_raw)>max(35,350*(at-self.last_at)):
-            self.missing();return {'valid':False,'message':'관절 위치가 크게 바뀌어 다시 확인하고 있어요.'},None
+            self.missing();return {'valid':False,'message':'Checking your joint position again.'},None
         self.last_raw=raw;self.last_at=at;self.occluded=False
         smooth=self.filter(points,at);value=angle(*smooth[ids])
         if counting:event=self.counter.update(value,at)
         else:self.counter.missing();event=None
         return {'valid':True,'side':self.side,'angle':round(value,1),'raw_angle':round(raw,1),
                 'score':round(float(np.min(scores[ids])),3),'points':smooth.tolist(),
-                'message':'준비 자세에서 팔이나 다리를 펴 주세요.' if self.counter.phase=='ready' else '천천히 내려갔다가 다시 올라오세요.'},event
+                'message':'Straighten your arms or legs in the starting position.' if self.counter.phase=='ready' else 'Lower yourself slowly, then return to the starting position.'},event

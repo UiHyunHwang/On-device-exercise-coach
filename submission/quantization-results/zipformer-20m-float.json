@@ -1,0 +1,137 @@
+{
+  "files": [
+    "encoder-epoch-99-avg-1.onnx",
+    "decoder-epoch-99-avg-1.onnx",
+    "joiner-epoch-99-avg-1.onnx"
+  ],
+  "bytes": 91923324,
+  "peak_rss_kib": 227580,
+  "rows": [
+    {
+      "repeat": 0,
+      "sample": "mic",
+      "ms": 231.61088800043217,
+      "reference": "I'm fine thank you and you",
+      "actual": "",
+      "errors": 6,
+      "words": 6
+    },
+    {
+      "repeat": 0,
+      "sample": "quick",
+      "ms": 295.502396998927,
+      "reference": "The quick brown fox jumps over the lazy dog",
+      "actual": "S OVER THE LAZY DOG",
+      "errors": 5,
+      "words": 9
+    },
+    {
+      "repeat": 0,
+      "sample": "kitchen",
+      "ms": 274.94650299922796,
+      "reference": "Please turn on the kitchen light at seven thirty",
+      "actual": "ON THE KITCHEN LIGHT AT SEVEN THIRTY",
+      "errors": 2,
+      "words": 9
+    },
+    {
+      "repeat": 0,
+      "sample": "rubik",
+      "ms": 347.7684280005633,
+      "reference": "Rubik Pi is ready for an English speech recognition test",
+      "actual": "UBIC PIE IS READY FOR AN ENGLISH SPEECH RECOGNITION TEST",
+      "errors": 2,
+      "words": 10
+    },
+    {
+      "repeat": 0,
+      "sample": "0.wav",
+      "ms": 525.3435549984715,
+      "reference": "AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS",
+      "actual": "THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BRAFFLELS",
+      "errors": 4,
+      "words": 18
+    },
+    {
+      "repeat": 0,
+      "sample": "1.wav",
+      "ms": 1235.0053840000328,
+      "reference": "GOD AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONOURED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "actual": "AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONORED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "errors": 2,
+      "words": 48
+    },
+    {
+      "repeat": 0,
+      "sample": "8k.wav",
+      "ms": 387.11949499884213,
+      "reference": "YET THESE THOUGHTS AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "actual": "S AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "errors": 3,
+      "words": 11
+    },
+    {
+      "repeat": 1,
+      "sample": "mic",
+      "ms": 227.07266100042034,
+      "reference": "I'm fine thank you and you",
+      "actual": "",
+      "errors": 6,
+      "words": 6
+    },
+    {
+      "repeat": 1,
+      "sample": "quick",
+      "ms": 294.3357179992745,
+      "reference": "The quick brown fox jumps over the lazy dog",
+      "actual": "S OVER THE LAZY DOG",
+      "errors": 5,
+      "words": 9
+    },
+    {
+      "repeat": 1,
+      "sample": "kitchen",
+      "ms": 276.034589000119,
+      "reference": "Please turn on the kitchen light at seven thirty",
+      "actual": "ON THE KITCHEN LIGHT AT SEVEN THIRTY",
+      "errors": 2,
+      "words": 9
+    },
+    {
+      "repeat": 1,
+      "sample": "rubik",
+      "ms": 344.410837000396,
+      "reference": "Rubik Pi is ready for an English speech recognition test",
+      "actual": "UBIC PIE IS READY FOR AN ENGLISH SPEECH RECOGNITION TEST",
+      "errors": 2,
+      "words": 10
+    },
+    {
+      "repeat": 1,
+      "sample": "0.wav",
+      "ms": 501.72990200007916,
+      "reference": "AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS",
+      "actual": "THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BRAFFLELS",
+      "errors": 4,
+      "words": 18
+    },
+    {
+      "repeat": 1,
+      "sample": "1.wav",
+      "ms": 1243.1798319994414,
+      "reference": "GOD AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONOURED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "actual": "AS A DIRECT CONSEQUENCE OF THE SIN WHICH MAN THUS PUNISHED HAD GIVEN HER A LOVELY CHILD WHOSE PLACE WAS ON THAT SAME DISHONORED BOSOM TO CONNECT HER PARENT FOR EVER WITH THE RACE AND DESCENT OF MORTALS AND TO BE FINALLY A BLESSED SOUL IN HEAVEN",
+      "errors": 2,
+      "words": 48
+    },
+    {
+      "repeat": 1,
+      "sample": "8k.wav",
+      "ms": 385.75454199963133,
+      "reference": "YET THESE THOUGHTS AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "actual": "S AFFECTED HESTER PRYNNE LESS WITH HOPE THAN APPREHENSION",
+      "errors": 3,
+      "words": 11
+    }
+  ]
+}

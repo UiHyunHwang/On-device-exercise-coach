@@ -1,6 +1,7 @@
 """InstantHMR medium with an HTP backbone and selective INT8 pose head."""
 import base64
 import sys
+from functools import cached_property
 from pathlib import Path
 import numpy as np
 
@@ -48,12 +49,19 @@ class HybridNetwork:
 
 class BoardModel(InstantHMR):
     def __init__(self, root, focal, threads=4):
-        self.body = session(Path(root)/'models/instanthmr/mhr-body.onnx')
+        self.body_path = Path(root)/'models/instanthmr/mhr-body.onnx'
         self.network = HybridNetwork(root,threads)
         self.input_size, self.cliff_focal, self.n_crops = 288, True, 1
         self.scales = (.9,)
         self.focal, self.max_batch, self.pose_filter, self._binding = focal, 1, None, None
-        self.faces = np.frombuffer(base64.b64decode(
+
+    @cached_property
+    def body(self):
+        return session(self.body_path)
+
+    @cached_property
+    def faces(self):
+        return np.frombuffer(base64.b64decode(
             self.body.get_modelmeta().custom_metadata_map['mesh_faces']), '<i4').reshape(-1, 3)
 
     def close(self):

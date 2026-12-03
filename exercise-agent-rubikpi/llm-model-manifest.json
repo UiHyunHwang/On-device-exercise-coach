@@ -1,7 +1,7 @@
 {
-  "repo": "unsloth/Qwen3.5-4B-GGUF",
-  "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
-  "file": "Qwen3.5-4B-Q5_K_M.gguf",
-  "sha256": "8814232b85594dcd46c50e5b8b29324a7efe9e746edbe8a3d1df3d3fce7aad39",
-  "bytes": 3143656608
+  "repo": "unsloth/Qwen3.5-2B-GGUF",
+  "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+  "file": "Qwen3.5-2B-Q5_K_M.gguf",
+  "sha256": "1885b3a9195f8cc09da9a7a7a75afdc1e8d5cbf9fc4a499c3961dddea37098ac",
+  "bytes": 1435238656
 }

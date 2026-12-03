@@ -218,7 +218,7 @@ def run(root, data, threads=2):
             offset = -float(np.median(np.min(soles@n, axis=(1, 2))))
             floor['height_source'] = 'model_feet'
         if not .2 < offset < 2.5 or abs(offset-old_offset) > .25:
-            raise ValueError('바닥 추정과 발 관측의 높이 차이가 너무 큽니다.')
+            raise ValueError('The estimated floor and observed foot height differ too much.')
         floor.update(offset_m=offset, height_adjustment_m=offset-old_offset)
         heights = np.min(soles@n+offset, axis=2)
     elif abs(float(np.median(heights))) > .15:

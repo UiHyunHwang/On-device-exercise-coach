@@ -227,5 +227,5 @@ def refine_upperbody(model,data,metadata,rows,calibration=None):
     if final_stereo is not None:
         result['pre_upperbody_calibrated_joint_error_px']=metadata['calibrated_joint_error_px']
         result['calibrated_joint_error_px']=[float(e) if ok else None for e,ok in zip(final_stereo,stereo_weight.sum(1).numpy()>0)]
-    result['note']=metadata.get('note','')+' 손은 저장된 2D 관절로 맞추고 관측 사이를 추정했습니다. 손 깊이와 가려진 손가락은 실측이 아닙니다.'
+    result['note']=metadata.get('note','')+' Hand poses were fitted to saved 2D joints and estimated between observations. Hand depth and hidden fingers were not directly measured.'
     return output,result

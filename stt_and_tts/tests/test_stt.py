@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import os
+import json
 import tempfile
 import textwrap
 import unittest
@@ -19,7 +19,8 @@ class STTTests(unittest.TestCase):
                 textwrap.dedent(
                     """\
                     #!/usr/bin/env python3
-                    import pathlib, sys
+                    import json, pathlib, sys
+                    pathlib.Path(__file__).with_suffix('.args').write_text(json.dumps(sys.argv[1:]))
                     output = sys.argv[sys.argv.index('--output-file') + 1]
                     pathlib.Path(output + '.txt').write_text(' Hello,   world. ', encoding='utf-8')
                     """
@@ -31,10 +32,16 @@ class STTTests(unittest.TestCase):
             model.write_bytes(b"model")
             audio = root / "audio.wav"
             write_tone(audio)
-            result = WhisperCppSTT(binary, model, threads=2).transcribe(audio)
+            backend = WhisperCppSTT(binary, model, threads=2)
+            result = backend.transcribe(audio)
             self.assertEqual(result.text, "Hello, world.")
             self.assertEqual(result.language, "en")
             self.assertGreater(result.duration_seconds, 0)
+            args = binary.with_suffix('.args')
+            self.assertNotIn('--audio-ctx', args.read_text())
+            backend.transcribe(audio, adaptive_context=True)
+            command = json.loads(args.read_text())
+            self.assertEqual(command[command.index('--audio-ctx') + 1], '384')
 
     def test_missing_runtime(self) -> None:
         backend = WhisperCppSTT("missing-binary", "missing-model")

@@ -190,7 +190,7 @@ class StreamPlan:
         from .replay_speed import adaptive_pairs
         while True:
             state = self.acquire()
-            archive = ImageArchive(self.root, self.sid)
+            archive = ImageArchive(self.root, self.sid, set_number=1)
             rows = load_pose_rows(self.root, self.sid)
             pairs = [p for p in samples(self.root, self.sid, archive.entries, .2)
                      if p[0]['set'] <= state['closed_set']]
@@ -206,8 +206,11 @@ class StreamPlan:
                 key = (pair[0]['epoch'], pair[0]['set'], pair[0]['sequence'])
                 self.done.add(key)
                 yield pair, precise
+            # Only set 1 is prefetched. Once drained, check for late
+            # archive writes once at finish instead of rescanning every rest.
             if not pending:
-                time.sleep(.05)
+                while self.state()['phase'] != 'finished':
+                    time.sleep(.2)
 
     def completed(self):
         self.total += 1

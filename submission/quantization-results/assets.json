@@ -1,0 +1,42 @@
+{
+  "Qwen3.5-2B-BF16.gguf": {
+    "bytes": 3775709216,
+    "sha256": "dc11be2ca4519954a3e4b013ef59497b5522209987d67891851113eda89619f1"
+  },
+  "Qwen3.5-2B-Q5_K_M.gguf": {
+    "bytes": 1435238656,
+    "sha256": "1885b3a9195f8cc09da9a7a7a75afdc1e8d5cbf9fc4a499c3961dddea37098ac"
+  },
+  "instanthmr-medium-fit1.onnx": {
+    "bytes": 83175072,
+    "sha256": "80ade00315dd38a3579c476a809efa3735374c0e127e9334d9cf05f5cf8a5311"
+  },
+  "hrnet.zip": {
+    "bytes": 208319382,
+    "sha256": "fe9f9b68878883c7999dc678bcb833d98147ece07a0db07a6c862c7773b2ae67"
+  },
+  "coco8.zip": {
+    "bytes": 341756,
+    "sha256": "468e06839e06eaf317594386967d238af4bdfde670e33d9a2a287412b6a37de5"
+  },
+  "yolox_coco.onnx": {
+    "bytes": 20219662,
+    "sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+  },
+  "160.tar.bz2": {
+    "bytes": 584120261,
+    "sha256": "342764b59446de0a52cbc51c5b135d767b62f552bc0f26fc5b21ddd80027d16a"
+  },
+  "1920.tar.bz2": {
+    "bytes": 584116380,
+    "sha256": "0aaf966d32e047561678719ce8d4b3582cc208294e4eef222dc641999ee45540"
+  },
+  "480.tar.bz2": {
+    "bytes": 584120230,
+    "sha256": "7e82f0a26f2bf8630141ebec658760b0fa585575fea2fee3d8edc4d3cb637b88"
+  },
+  "960.tar.bz2": {
+    "bytes": 584119349,
+    "sha256": "96bd82b638a64068ea80913779cad0a196f60bf9d16aa94770ec894ad7d61753"
+  }
+}

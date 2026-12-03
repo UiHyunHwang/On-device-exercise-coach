@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import wave
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -65,6 +66,16 @@ def _require_command(name: str) -> str:
     return command
 
 
+def require_audible_wav(path: str | Path) -> AudioStats:
+    stats = analyze_wav(path)
+    if stats.is_silent:
+        raise AudioError(
+            f"recording is effectively silent ({stats.rms_dbfs:.1f} dBFS); "
+            "check the headset connection and capture route"
+        )
+    return stats
+
+
 class AudioRecorder:
     def __init__(self, source: str, *, sample_rate: int = 16_000) -> None:
         if sample_rate <= 0:
@@ -72,9 +83,9 @@ class AudioRecorder:
         self.source = source
         self.sample_rate = sample_rate
 
-    def record(self, output: str | Path, seconds: float) -> AudioStats:
-        if not 0.2 <= seconds <= 300.0:
-            raise ValueError("recording duration must be between 0.2 and 300 seconds")
+    @contextmanager
+    def capture(self, output: str | Path):
+        """Record until the caller leaves the context, discarding partial audio on failure."""
         output_path = Path(output).expanduser().resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.unlink(missing_ok=True)
@@ -97,34 +108,41 @@ class AudioRecorder:
             text=True,
         )
         try:
-            time.sleep(seconds)
-            process.send_signal(signal.SIGINT)
+            yield
+            if process.poll() is None:
+                process.send_signal(signal.SIGINT)
             _stdout, stderr = process.communicate(timeout=5)
         except BaseException:
-            process.kill()
+            if process.poll() is None:
+                process.kill()
             process.wait()
             output_path.unlink(missing_ok=True)
             raise
         if process.returncode not in (0, -signal.SIGINT):
             output_path.unlink(missing_ok=True)
             raise AudioError(f"recording failed: {(stderr or '').strip()}")
-        stats = analyze_wav(output_path)
-        if stats.is_silent:
-            raise AudioError(
-                f"recording is effectively silent ({stats.rms_dbfs:.1f} dBFS); "
-                "check the headset connection and capture route"
-            )
-        return stats
+    def record(self, output: str | Path, seconds: float) -> AudioStats:
+        if not 0.2 <= seconds <= 300.0:
+            raise ValueError("recording duration must be between 0.2 and 300 seconds")
+        with self.capture(output):
+            time.sleep(seconds)
+        return require_audible_wav(output)
+
+
+def playback_command(sink: str | None) -> list[str]:
+    # Keep the device's master level; generic paplay clients may have saved a zero stream level.
+    command = [_require_command("paplay"), "--client-name=Exercise Coach", "--stream-name=Coach speech",
+               "--property=application.id=exercise-agent.voice", "--volume=65536"]
+    if sink:
+        command.append(f"--device={sink}")
+    return command
 
 
 def play_audio(path: str | Path, *, sink: str | None = None) -> None:
     audio_path = Path(path).expanduser().resolve()
     if not audio_path.is_file():
         raise AudioError(f"audio file does not exist: {audio_path}")
-    command = [_require_command("paplay")]
-    if sink:
-        command.append(f"--device={sink}")
-    command.append(str(audio_path))
+    command = [*playback_command(sink), str(audio_path)]
     try:
         subprocess.run(command, check=True, timeout=300)
     except subprocess.TimeoutExpired as exc:

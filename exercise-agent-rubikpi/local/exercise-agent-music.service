@@ -1,0 +1,8 @@
+[Unit]
+Description=Background music during workout rep counting
+
+[Service]
+ExecStart=/usr/bin/python3 %h/final_project/stt_and_tts/workout_music.py
+Restart=on-failure
+RestartSec=2s
+Nice=10
